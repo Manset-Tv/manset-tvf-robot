@@ -1,4 +1,4 @@
-name: TVF Sali Otomasyon
+name: TVF Salı Otomasyon
 on:
   schedule:
     - cron: '0 5 * * 2'
@@ -11,13 +11,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install deps
-        run: |
-          pip install requests playwright
-          playwright install chromium --with-deps
-      - name: Run python manset_tvf_cloud_robot.py
+      - run: pip install playwright requests
+      - run: playwright install --with-deps chromium
+      - name: Kadinlar
+        run: python manset_tvf_cloud_robot.py
         env:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
-        run: python manset_tvf_cloud_robot.py
+      - name: Erkekler
+        run: python manset_erkek_robot.py
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
