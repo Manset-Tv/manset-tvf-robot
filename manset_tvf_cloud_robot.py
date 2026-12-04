@@ -34,7 +34,7 @@ def publish(title, content):
     if not WP_URL or not WP_USER or not WP_APP_PASSWORD:
         print("Eksik: WP_URL / WP_USER / WP_APP_PASSWORD GitHub Secrets'a girilmeli")
         return False
-    url = f"{WP_URL}/wp-json/wp/v2/posts"
+    url = f"{WP_URL}/?rest_route=/wp/v2/posts"
     r = requests.post(url, auth=(WP_USER, WP_APP_PASSWORD), json={
         "title": title,
         "content": content,
