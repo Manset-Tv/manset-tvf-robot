@@ -71,43 +71,35 @@ def parse_turkish_date(text):
     if ay_ad not in ay_map: return None
     return datetime.date(yil, ay_map[ay_ad], gun)
 
-def find_excel_url():
+def download_excel():
+    url = find_excel_url()
+    print(f"Excel indiriliyor: {url}")
     s = requests.Session()
-    s.headers.update({"User-Agent":"Mozilla/5.0", "Accept":"text/html,application/xhtml+xml"})
-    r = s.get(EXCEL_PAGE_URL, timeout=30)
+    s.headers.update({"User-Agent":"Mozilla/5.0"})
+    r = s.get(url, timeout=60, headers={"User-Agent":"Mozilla/5.0"})
     r.raise_for_status()
-    html = r.text
-    from urllib.parse import urljoin
-    print("Sayfa boyutu:", len(html))
-    links = re.findall(r'href=["\']([^"\']+\.(?:xlsx|xls))["\']', html, re.I)
-    if links:
-        print("Yontem 1 - duz xlsx:", links[0][:200])
-        return urljoin(EXCEL_PAGE_URL, links[0])
-    links2 = re.findall(r'href=["\']([^"\']*(?:Dokuman|Download|Dosya|Indir)[^"\']*)["\']', html, re.I)
-    if links2:
-        print("Yontem 2 - Dokuman linki:", links2[0][:300])
-        return urljoin(EXCEL_PAGE_URL, links2[0])
-    all_hrefs = re.findall(r'href=["\']([^"\']+)["\']', html, re.I)
-    print("Bulunan href sayisi:", len(all_hrefs))
-    for h in all_hrefs[:25]:
-        print("href:", h[:300])
-    all_onclick = re.findall(r'onclick=["\']([^"\']+)["\']', html, re.I)
-    print("Bulunan onclick sayisi:", len(all_onclick))
-    for o in all_onclick[:25]:
-        print("onclick:", o[:300])
-    int_ids = re.findall(r'(?:DokumanIndir|Download|Indir)\s*\(\s*(\d+)\s*\)', html)
-    if int_ids:
-        print("Yontem 6 - integer id:", int_ids[0])
-        for cand in [f"/DokumanSunum/DokumanIndir/{int_ids[0]}", f"/DokumanSunum/Download/{int_ids[0]}"]:
-            try:
-                rr = s.get(urljoin(EXCEL_PAGE_URL, cand), timeout=20, allow_redirects=True)
-                print("Aday:", cand, "status:", rr.status_code, "boyut:", len(rr.content))
-                if rr.status_code == 200 and len(rr.content) > 1000 and rr.content[:2] == b"PK":
-                    return urljoin(EXCEL_PAGE_URL, cand)
-            except Exception as e:
-                print("Aday basarisiz:", cand, e)
-    print("Sayfa basi:", html[:2000].replace(chr(10),' ')[:2000])
-    raise RuntimeError("Excel linki bulunamadi. Sayfayi kontrol et: " + EXCEL_PAGE_URL)
+    data = r.content
+    # Eğer gelen şey Excel değil HTML ise, içinde gerçek dosya linkini ara
+    if data[:200].lower().find(b"html") != -1 or data[:15].strip().lower().startswith(b"<!doctype"):
+        print("Gelen HTML sayfasi, icinde gercek Excel araniyor...")
+        html2 = r.text
+        from urllib.parse import urljoin
+        m2 = re.findall(r'href=["\']([^"\']+\.(?:xlsx|xls))["\']', html2, re.I)
+        if m2:
+            url2 = urljoin(url, m2[0])
+            print(f"Gercek Excel bulundu: {url2}")
+            r2 = s.get(url2, timeout=60)
+            r2.raise_for_status()
+            return r2.content
+        m3 = re.findall(r'href=["\']([^"\']*(?:Download|Indir|Upload)[^"\']*)["\']', html2, re.I)
+        if m3:
+            url3 = urljoin(url, m3[0])
+            print(f"Download linki bulundu: {url3}")
+            r3 = s.get(url3, timeout=60)
+            r3.raise_for_status()
+            return r3.content
+        print("HTML icinde Excel bulunamadi, HTML basi:", html2[:1000])
+    return data
     
 def download_excel():
     url = find_excel_url()
