@@ -1,0 +1,25 @@
+name: genc-kiz-gunluk
+
+on:
+  schedule:
+    # Her gün 08:00 Türkiye saati = 05:00 UTC - çeker, 09:00'a zamanlar
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests openpyxl
+      - name: Bugünün kız maçlarını yayınla
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          WP_COVER_ID_GENC_KIZ: ${{ secrets.WP_COVER_ID_GENC_KIZ }}
+          WP_CATEGORY_GENC_KIZ: ${{ secrets.WP_CATEGORY_GENC_KIZ }}
+        run: python manset_genc_kiz_robot.py
