@@ -7,6 +7,7 @@ on:
       target_date:
         description: 'Hedef tarih (GG.AA.YYYY, boşsa bugün)'
         required: false
+	type: string
         default: ''
 jobs:
   run:
