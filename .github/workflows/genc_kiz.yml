@@ -1,24 +1,30 @@
-name: genc-kiz-gunluk
-
+:name genc-kiz-gunluk
 on:
   schedule:
     - cron: '0 5 * * *'
   workflow_dispatch:
-
+    inputs:
+      target_date:
+        description: 'Hedef tarih (GG.AA.YYYY, boşsa bugün)'
+        required: false
+        default: ''
 jobs:
-  publish:
+  run:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install requests openpyxl
-      - name: Bugünün kız maçlarını yayınla
+      - name: Playwright kur
+        run: |
+          pip install playwright openpyxl requests
+          playwright install --with-deps chromium
+      - name: Robotu çalıştır
         env:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           WP_COVER_ID_GENC_KIZ: ${{ secrets.WP_COVER_ID_GENC_KIZ }}
-          WP_CATEGORY_GENC_KIZ: ${{ secrets.WP_CATEGORY_GENC_KIZ }}
+          TARGET_DATE: ${{ inputs.target_date }}
         run: python manset_genc_kiz_robot.py
