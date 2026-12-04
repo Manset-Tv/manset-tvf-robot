@@ -6,37 +6,9 @@ WP_USER = os.environ.get("WP_USER", "")
 WP_PASS = os.environ.get("WP_APP_PASSWORD", "")
 FSW_URL = "https://fikstur.tvf.org.tr/FSW/MjAyNi0yMDI3/Sw%3d%3d/MkxL/VXptYW4gUG9zdGEgS2FkxLFubGFyIDIuIExpZw%3d%3d"
 
-def parse_weeks(text):
-    # HAFTA : N bloklarini bul
-    weeks = {}
-    parts = re.split(r'HAFTA\s*:\s*(\d+)', text)
-    # parts: [before, num1, content1, num2, content2...]
-    for i in range(1, len(parts)-1, 2):
-        try:
-            num = int(parts[i])
-        except:
-            continue
-        weeks[num] = parts[i+1]
-    return weeks
-
-def parse_matches(block):
-    matches = []
-    # satir ornegi: 05.12.2026 13:00 ... ARNAVUTKOY ... BASAKSEHIR
-    # Sayfadaki tablo metninde tarih + saat + salon + ev + misafir var
-    # Basit: DD.MM.YYYY ile baslayan satirlari al
-    for m in re.finditer(r'(\d{2}\.\d{2}\.\d{4})\s+(\d{2}:\d{2})\s+(.*?)\s{2,}(.+?)\s{2,}(.+?)(?:\n|$)', block):
-        date, time, salon, home, away = m.groups()
-        home = re.sub(r'\s+', ' ', home).strip()
-        away = re.sub(r'\s+', ' ', away).strip()
-        # Skor varsa atla (sonucli mac), sadece oynanmamis maclar: satirda (25- gibi set skoru yoksa)
-        # Bu regex zaten set skorunu ayirmiyor, o yuzden blokta set skoru kontrolu yapmiyoruz
-        # Tarih gelecege aitse al
-        try:
-            d = datetime.datetime.strptime(date, "%d.%m.%Y").date()
-        except:
-            continue
-        matches.append((date, time, home, away, d))
-    return matches
+def clean(s):
+    s = re.sub(r'\s+', ' ', (s or '')).strip()
+    return s
 
 def main():
     today = datetime.date.today()
@@ -50,33 +22,68 @@ def main():
         page.wait_for_timeout(3000)
         for grup in [1,2,3,4]:
             try:
-                # Grup butonuna bas - metni "Grup : X" iceren buton/link
                 btn = page.get_by_text(f"Grup : {grup}", exact=False).first
                 btn.click(timeout=10000)
                 page.wait_for_timeout(3000)
             except Exception as e:
                 print(f"Grup {grup} buton hata:", e)
-            text = page.inner_text("body")
-            weeks = parse_weeks(text)
-            print(f"Grup {grup} bulunan haftalar:", sorted(weeks.keys()))
-            # Gelecek haftayi bul: icinde bugunden sonraki tarihli ve skorsuz mac olan ilk hafta
+            # Tablo satirlarini oku
+            rows = page.locator("tr").all()
+            print(f"Grup {grup} toplam tr sayisi:", len(rows))
+            cur_week = None
+            weeks = {}
+            for r in rows:
+                cells = [clean(c) for c in r.locator("td").all_inner_texts()]
+                if not cells:
+                    # th olabilir
+                    cells = [clean(c) for c in r.locator("th").all_inner_texts()]
+                    if not cells:
+                        continue
+                txt = " ".join(cells)
+                m = re.search(r'HAFTA\s*:\s*(\d+)', txt, re.I)
+                if m:
+                    cur_week = int(m.group(1))
+                    weeks.setdefault(cur_week, [])
+                    continue
+                if cur_week is None:
+                    continue
+                # Tarih hucre 0: DD.MM.YYYY
+                if re.match(r'^\d{2}\.\d{2}\.\d{4}$', cells[0] if len(cells)>0 else ''):
+                    try:
+                        d = datetime.datetime.strptime(cells[0], "%d.%m.%Y").date()
+                    except:
+                        continue
+                    # Hucre yapisi: 0 Tarih, 1 Saat, 2 Yayin, 3 Salon, 4 Ev, 5 SkorA, 6 SkorB, 7 Misafir, 8 Sonuc...
+                    home = cells[4] if len(cells)>4 else ''
+                    away = cells[7] if len(cells)>7 else ''
+                    # Skor varsa oynanmis demektir - sonuc hucrelerinde (25- gibi) veya skor hucreleri doluysa atla
+                    skor_a = cells[5] if len(cells)>5 else ''
+                    skor_b = cells[6] if len(cells)>6 else ''
+                    sonuc = cells[8] if len(cells)>8 else ''
+                    played = False
+                    if skor_a and skor_a not in ('', '-'):
+                        # Skor sayi ise oynanmis
+                        if re.match(r'^\d+$', skor_a):
+                            played = True
+                    if '(' in sonuc and '25-' in sonuc or '(' in sonuc and '-25' in sonuc:
+                        played = True
+                    if played:
+                        continue
+                    weeks[cur_week].append((cells[0], cells[1] if len(cells)>1 else '', home, away, d))
+            print(f"Grup {grup} haftalar:", {k: len(v) for k,v in weeks.items()})
             for wn in sorted(weeks.keys()):
-                ms = parse_matches(weeks[wn])
-                # Filtre: tarihi bugunden kucuk olmayanlar
-                future = [x for x in ms if x[4] >= today - datetime.timedelta(days=2)]
-                if future:
+                fut = [x for x in weeks[wn] if x[4] >= today - datetime.timedelta(days=2)]
+                if fut:
                     if next_week is None:
                         next_week = wn
-                    all_groups[grup] = (wn, future)
-                    print(f"Grup {grup} -> Hafta {wn} mac sayisi {len(future)}")
+                    all_groups[grup] = (wn, fut)
+                    print(f"Grup {grup} -> Hafta {wn} mac {len(fut)}")
                     break
         browser.close()
 
     if not all_groups:
-        print("HATA: Hicbir grupta gelecek mac bulunamadi, taslak basilmiyor.")
+        print("HATA: gelecek mac bulunamadi")
         return
-
-    # Baslik: bulunan hafta (genelde tum gruplarda ayni)
     title = f"Kadinlar 2. Liginde {next_week}. Hafta Heyecani Basliyor"
     html = f"<p>Kadinlar 2. Ligi'nde {next_week}. hafta heyecani basliyor. Iste {next_week}. haftanin programi:</p>"
     for grup in [1,2,3,4]:
@@ -87,12 +94,10 @@ def main():
         for date, time, home, away, d in ms:
             html += f"<li>{date} - {home} vs {away}</li>"
         html += "</ol>"
-
     url = f"{WP_URL}/?rest_route=/wp/v2/posts"
-    print("WP URL:", url)
     resp = requests.post(url, auth=(WP_USER, WP_PASS), json={"title": title, "content": html, "status": "draft"}, timeout=30)
     print("WP:", resp.status_code)
-    print(resp.text[:1000])
+    print(resp.text[:800])
 
 if __name__ == "__main__":
     main()
