@@ -1,0 +1,28 @@
+name: erkek-altyapi-gunluk
+on:
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'manset_erkek_altyapi_robot.py'
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Bagimliliklari kur
+        run: |
+          pip install -r requirements.txt || pip install requests openpyxl playwright
+          python -m playwright install chromium --with-deps
+      - name: Erkekler gunluk robotu calistir
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          WP_COVER_ID_ERKEK: ${{ secrets.WP_COVER_ID_ERKEK }}
+          WP_CATEGORY_ERKEK: ${{ secrets.WP_CATEGORY_ERKEK }}
+        run: python manset_erkek_altyapi_robot.py
