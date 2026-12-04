@@ -1,0 +1,183 @@
+"""Manset TV - Kizlar Gunluk Robotu - SIFIRDAN TEMIZ"""
+import os, re, io, pathlib, datetime, requests, base64
+from zoneinfo import ZoneInfo
+import openpyxl
+TR = ZoneInfo("Europe/Istanbul")
+WP_URL = os.environ.get("WP_URL", "https://mansett-tv.com.tr").rstrip("/")
+WP_USER = os.environ.get("WP_USER", "")
+WP_APP_PASSWORD = os.environ.get("WP_APP_PASSWORD", "")
+WP_COVER_ID = os.environ.get("WP_COVER_ID_GENC_KIZ", os.environ.get("WP_COVER_ID", "146"))
+WP_CATEGORY_ID = os.environ.get("WP_CATEGORY_GENC_KIZ", "")
+EXCEL_PAGE_URL = os.environ.get("EXCEL_PAGE_URL", "https://istanbul.voleyboliltemsilciligi.com/DokumanSunum/TWHDpyBQcm9ncmFtxLE%3d")
+TARGET_DATE_STR = os.environ.get("TARGET_DATE", "")
+KIZ = [("GKSL","Genc Kiz Super Lig"),("YKSL","Yildiz Kiz Super Lig"),("KKSL","Kucuk Kiz Super Lig"),("MKSL","Midi Kiz Super Lig"),("GK1L","Genc Kiz 1. Lig"),("YK1L","Yildiz Kiz 1. Lig"),("KK1L","Kucuk Kiz 1. Lig"),("MK1L","Midi Kiz 1. Lig"),("GK2L","Genc Kiz 2. Lig"),("YK2L","Yildiz Kiz 2. Lig"),("KK2L","Kucuk Kiz 2. Lig"),("MK2L","Midi Kiz 2. Lig")]
+CODE_TO_NAME = dict(KIZ)
+LONG = {"GENC KIZ SUPER":"GKSL","YILDIZ KIZ SUPER":"YKSL","KUCUK KIZ SUPER":"KKSL","MIDI KIZ SUPER":"MKSL","GENC KIZ 1":"GK1L","YILDIZ KIZ 1":"YK1L","KUCUK KIZ 1":"KK1L","MIDI KIZ 1":"MK1L","GENC KIZ 2":"GK2L","YILDIZ KIZ 2":"YK2L","KUCUK KIZ 2":"KK2L","MIDI KIZ 2":"MK2L"}
+def norm(s):
+    if s is None: return ""
+    return re.sub(r"\s+"," ",str(s).strip().upper().replace("İ","I").replace("ı","I").replace("Ğ","G").replace("Ü","U").replace("Ş","S").replace("Ö","O").replace("Ç","C"))
+def parse_turkish_date(text):
+    if not text: return None
+    m = re.search(r"(\d{1,2})\s+([A-Za-zÇçĞğİıÖöŞşÜü]+)\s+(\d{4})", str(text))
+    if not m: return None
+    gun, ay, yil = int(m.group(1)), m.group(2).upper().replace("İ","I").replace("ı","I").replace("Ğ","G").replace("Ü","U").replace("Ş","S").replace("Ö","O").replace("Ç","C"), int(m.group(3))
+    mp = {"OCAK":1,"SUBAT":2,"MART":3,"NISAN":4,"MAYIS":5,"HAZIRAN":6,"TEMMUZ":7,"AGUSTOS":8,"EYLUL":9,"EKIM":10,"KASIM":11,"ARALIK":12}
+    if ay not in mp: return None
+    return datetime.date(yil, mp[ay], gun)
+def download_excel():
+    from playwright.sync_api import sync_playwright
+    print("Playwright aciliyor...")
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True)
+        ctx = browser.new_context(accept_downloads=True, user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36")
+        page = ctx.new_page()
+        print(f"Site aciliyor: {EXCEL_PAGE_URL}")
+        page.goto(EXCEL_PAGE_URL, timeout=60000)
+        page.wait_for_timeout(3000)
+        info = page.evaluate("""() => {
+            const lists = Array.from(document.querySelectorAll('.dokuman-list, .dokuman-box'));
+            const matches = lists.filter(l => (l.textContent||'').includes('14 HAFTA'));
+            if (!matches.length) return null;
+            const lst = matches[0];
+            const gv = (sel) => { const el = lst.querySelector(sel); return el ? el.value : ''; };
+            return { dosyaadi: gv('input[id*="hfDosyaadi"]'), dosyayolu: gv('input[id*="hfDosyayolu"]') };
+        }""")
+        print(f"DOSYA BILGISI: {info}")
+        data = None
+        if info and info.get('dosyaadi'):
+            yol = (info.get('dosyayolu') or '/Uploads/Documents/Excel/').strip()
+            if not yol.endswith('/'): yol += '/'
+            url = "https://istanbul.voleyboliltemsilciligi.com" + yol + info['dosyaadi']
+            print(f"DIREKT URL: {url}")
+            try:
+                resp = page.request.get(url, timeout=60000)
+                body = resp.body()
+                print(f"Playwright direkt: status={resp.status} boyut={len(body)}")
+                if len(body) > 100 and body[:2] == b"PK": data = body
+            except Exception as e:
+                print(f"Playwright direkt olmadi: {e}")
+            if data is None:
+                try:
+                    r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
+                    print(f"Requests direkt: status={r.status_code} boyut={len(r.content)}")
+                    if len(r.content) > 100 and r.content[:2] == b"PK": data = r.content
+                except Exception as e:
+                    print(f"Requests direkt olmadi: {e}")
+        if data is None:
+            try:
+                print("Yedek: ImageButton tiklaniyor...")
+                btn = page.locator('.dokuman-list:has-text("14 HAFTA") input[type="image"]').first
+                with page.expect_download(timeout=30000) as dl_info:
+                    btn.click(timeout=10000)
+                dl = dl_info.value
+                b = pathlib.Path(dl.path()).read_bytes()
+                print(f"DOWNLOAD: {dl.suggested_filename} boyut={len(b)}")
+                if len(b) > 100 and b[:2] == b"PK": data = b
+            except Exception as e:
+                print(f"ImageButton olmadi: {e}")
+        browser.close()
+        if data is None:
+            raise RuntimeError(f"Excel alinamadi. DOSYA BILGISI={info}")
+        print(f"EXCEL ALINDI boyut={len(data)}")
+        return data
+def parse_girls_for_date(xlsx_bytes, target_date):
+    wb = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True)
+    ws = None
+    for name in wb.sheetnames:
+        if "HAFTA" in norm(name):
+            ws = wb[name]; break
+    if ws is None: raise RuntimeError(f"HAFTA sayfasi bulunamadi. Sayfalar: {wb.sheetnames}")
+    print(f"Kullanilan sayfa: {ws.title}")
+    matches, cur_date, cur_salon = [], None, None
+    for row in ws.iter_rows(values_only=True):
+        a = row[0] if len(row)>0 else None; b = row[1] if len(row)>1 else None; c = row[2] if len(row)>2 else None; d = row[3] if len(row)>3 else None; e = row[4] if len(row)>4 else None; f = row[5] if len(row)>5 else None
+        if b and isinstance(b, str) and re.search(r"\d{1,2}\s+\w+\s+\d{4}", b):
+            parsed = parse_turkish_date(b)
+            if parsed:
+                cur_date = parsed
+                if f and isinstance(f, str) and len(str(f).strip())>3: cur_salon = str(f).strip()
+                continue
+        if b is None or str(b).strip()=="":
+            if f and isinstance(f, str) and len(str(f).strip())>3 and cur_date is not None: cur_salon = str(f).strip()
+            continue
+        saat_str = ""
+        if a is not None:
+            if hasattr(a, "strftime"): saat_str = a.strftime("%H:%M")
+            else:
+                m = re.search(r"(\d{1,2}:\d{2})", str(a))
+                if m: saat_str = m.group(1)
+        if not saat_str: continue
+        if not b or not c: continue
+        if cur_date != target_date: continue
+        kod_raw = norm(d) if d else ""; kod_clean = re.sub(r"[^A-Z0-9]", "", kod_raw); kod = None
+        if kod_clean in CODE_TO_NAME: kod = kod_clean
+        else:
+            for ln, cc in LONG.items():
+                if ln in kod_raw: kod = cc; break
+        if not kod: continue
+        grup = str(e).strip() if e else ""
+        matches.append({"kod": kod, "kategori": CODE_TO_NAME[kod], "saat": saat_str, "ev": str(b).strip(), "dep": str(c).strip(), "salon": cur_salon or "", "grup": grup})
+    return matches
+def build_html(target_date, matches):
+    gun_adlari = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"]
+    tarih_tr = f"{target_date.day:02d}.{target_date.month:02d}.{target_date.year} {gun_adlari[target_date.weekday()]}"
+    grouped = {}
+    for m in matches: grouped.setdefault(m["kod"], []).append(m)
+    html = [f"<p><strong>{tarih_tr} - Altyapi Kizlar Gunun Maclari</strong></p>"]
+    for kod, _ in KIZ:
+        if kod not in grouped: continue
+        html.append(f"<h2>{CODE_TO_NAME[kod]}</h2>")
+        lst = sorted(grouped[kod], key=lambda x: (x["salon"], x["saat"])); cur = None
+        for m in lst:
+            if m["salon"] != cur:
+                if cur is not None: html.append("</ul>")
+                cur = m["salon"]; html.append(f"<h3>{cur}</h3>"); html.append("<ul>")
+            gt = f" - {m['grup']} Grubu" if m["grup"] else ""
+            html.append(f"<li><strong>{m['saat']}</strong> - {m['ev']} vs {m['dep']}{gt}</li>")
+        html.append("</ul>")
+    html.append("<p><em>Kaynak: Istanbul Voleybol Il Temsilciligi Haftalik Mac Programi</em></p>")
+    return "\n".join(html), tarih_tr
+def publish_to_wp(title, html, target_date):
+    if not WP_USER or not WP_APP_PASSWORD:
+        print("WP bilgileri yok, basilmadi:", title); print(html[:2000]); return None
+    dt = datetime.datetime.combine(target_date, datetime.time(9,0), tzinfo=TR)
+    payload = {"title": title, "content": html, "status": "future", "date": dt.strftime("%Y-%m-%dT%H:%M:%S"), "date_gmt": dt.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")}
+    if WP_COVER_ID:
+        try: payload["featured_media"] = int(WP_COVER_ID)
+        except: pass
+    if WP_CATEGORY_ID:
+        try: payload["categories"] = [int(WP_CATEGORY_ID)]
+        except: pass
+    auth = base64.b64encode(f"{WP_USER}:{WP_APP_PASSWORD}".encode()).decode()
+    headers = {"Authorization": f"Basic {auth}", "Content-Type": "application/json"}
+    # Kalici Baglantilar Duz oldugu icin /wp-json/ IIS'de 404 veriyor, rest_route kullan
+    base = WP_URL.split("/wp-json")[0].rstrip("/")
+    endpoints = [f"{base}/?rest_route=/wp/v2/posts", f"{base}/index.php?rest_route=/wp/v2/posts", f"{base}/wp-json/wp/v2/posts"]
+    r = None
+    for ep in endpoints:
+        print(f"WP deneniyor: {ep}")
+        try:
+            r = requests.post(ep, json=payload, headers=headers, timeout=30)
+            print(f"WP cevap: {ep} -> {r.status_code}")
+            if r.status_code in (200, 201):
+                break
+        except Exception as e:
+            print(f"WP endpoint hatasi {ep}: {e}")
+    print(f"WP cevap: {r.status_code}")
+    if r.status_code not in (200,201):
+        print(r.text[:2000]); raise RuntimeError(f"WP'ye basilamadi: {r.status_code}")
+    data = r.json(); print(f"Yayinlandi: {data.get('link')} id={data.get('id')}"); return data
+def main():
+    if TARGET_DATE_STR:
+        dd, mm, yy = TARGET_DATE_STR.split("."); target = datetime.date(int(yy), int(mm), int(dd))
+    else: target = datetime.datetime.now(TR).date()
+    print(f"Hedef gun: {target}")
+    xlsx = download_excel()
+    matches = parse_girls_for_date(xlsx, target)
+    print(f"Bulunan kiz maci: {len(matches)}")
+    if not matches:
+        print("Bugun kiz kategorilerinde mac yok, haber basilmedi."); return
+    html, tarih_tr = build_html(target, matches)
+    publish_to_wp(f"{tarih_tr} - Altyapi Kizlar Gunun Maclari", html, target)
+if __name__ == "__main__":
+    main()
