@@ -1,28 +1,38 @@
 name: erkek-altyapi-gunluk
+
 on:
   schedule:
-    - cron: '0 5 * * *'
+    - cron: "0 5 * * *"
   workflow_dispatch:
-  push:
-    paths:
-      - 'manset_erkek_altyapi_robot.py'
+    inputs:
+      TARGET_DATE:
+        description: "Gun (GG.AA.YYYY) - bos birakirsan bugun"
+        required: false
+        default: ""
+
 jobs:
-  run:
+  publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - name: Bagimliliklari kur
+          python-version: "3.11"
+
+      - name: Paketleri kur
         run: |
-          pip install -r requirements.txt || pip install requests openpyxl playwright
-          python -m playwright install chromium --with-deps
-      - name: Erkekler gunluk robotu calistir
+          pip install requests openpyxl playwright
+          playwright install chromium --with-deps
+
+      - name: Erkek robotu calistir
         env:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           WP_COVER_ID_ERKEK: ${{ secrets.WP_COVER_ID_ERKEK }}
           WP_CATEGORY_ERKEK: ${{ secrets.WP_CATEGORY_ERKEK }}
+          TARGET_DATE: ${{ inputs.TARGET_DATE }}
         run: python manset_erkek_altyapi_robot.py
