@@ -9,8 +9,6 @@ WP_URL = os.environ.get("WP_URL", "").rstrip("/")
 WP_USER = os.environ.get("WP_USER", "")
 WP_PASS = os.environ.get("WP_APP_PASSWORD", "")
 COVER_ID = os.environ.get("WP_COVER_ID_2LIG_KADIN", "")
-
-# KAYNAK: İl Temsilciliği - skorlar burada var
 IL_URL = "https://istanbul.voleyboliltemsilciligi.com/"
 KATEGORI_SLUG = "kadinlar-2-ligi"
 
@@ -43,68 +41,66 @@ def get_results_for_date(target_date):
         pg = b.new_page()
         pg.goto(IL_URL, timeout=60000)
         pg.wait_for_timeout(4000)
-        # Tablo satirlarini oku
-        rows = pg.eval_on_selector_all(
-            "table tr",
-            "els => els.map(e => [...e.querySelectorAll('td,th')].map(c => c.innerText.trim()))"
-        )
+        text = pg.inner_text("body")
+        print("DEBUG TEXT:", text[:3000])
         b.close()
 
+    lines = [clean(x) for x in text.split("\n")]
+    # Bos satirlari atma, tarih takibi icin sirali tut ama boslari sil
+    lines = [x for x in lines if x != ""]
     last_date = ""
-    for cells in rows:
-        # Beklenen: Tarih | Salon | Saat | C | Kume | Ev | ... | A | - | B | ... | Misafir | Setler
-        if not cells or len(cells) < 12:
+    for i, line in enumerate(lines):
+        if re.match(r"^\d{2}\.\d{2}\.\d{4}$", line):
+            last_date = line
             continue
-        tarih = clean(cells[0])
-        if re.match(r"\d{2}\.\d{2}\.\d{4}", tarih):
-            last_date = tarih
-        if last_date != target_date:
-            continue
-        cinsiyet = clean(cells[3]).upper()
-        kume = clean(cells[4]).upper()
-        # Sadece Kadinlar 2. Ligi: K + 2LK
-        if cinsiyet != "K" or kume != "2LK":
-            continue
-        ev = clean(cells[5])
-        # Skor sutunlari: A - B genelde 7-9. indexlerde, hucre sayisina gore tara
-        misafir = ""
-        skor_a = ""
-        skor_b = ""
-        setler = ""
-        # Son 2 hucre: Misafir + Setler
-        if len(cells) >= 2:
-            setler = clean(cells[-1])
-            misafir = clean(cells[-2])
-        # Ortadaki skor: '-' olan hucreyi bul
-        for i in range(6, len(cells) - 2):
-            if clean(cells[i]) == "-":
-                skor_a = clean(cells[i-1])
-                skor_b = clean(cells[i+1])
-                break
-        if not skor_a or not skor_b:
-            continue
-        if not ev or not misafir:
-            continue
-        results.append({
-            "home": ev,
-            "score": f"{skor_a}-{skor_b}",
-            "away": misafir,
-            "sets": setler,
-        })
+        # Kume satiri: 2LK
+        if line == "2LK":
+            if last_date != target_date:
+                continue
+            # Bir onceki satir Cinsiyet olmali: K
+            if i == 0 or lines[i-1] != "K":
+                continue
+            # Sonraki siralam: Ev, A, -, B, Misafir, Setler
+            try:
+                ev = lines[i+1]
+                skor_a = lines[i+2]
+                tire = lines[i+3]
+                skor_b = lines[i+4]
+                misafir = lines[i+5]
+                setler = lines[i+6] if i+6 < len(lines) else ""
+            except IndexError:
+                continue
+            if tire != "-":
+                continue
+            if not re.match(r"^\d+$", skor_a):
+                continue
+            if not re.match(r"^\d+$", skor_b):
+                continue
+            if not ev or not misafir:
+                continue
+            # Setler satiri tarih ya da salon gibi gorunuyorsa bos say
+            if re.match(r"^\d{2}\.\d{2}\.\d{4}$", setler):
+                setler = ""
+            results.append({
+                "home": ev,
+                "score": f"{skor_a}-{skor_b}",
+                "away": misafir,
+                "sets": setler if "(" in setler else "",
+            })
     return results
 
 def build_content(results, today_str):
-    title = f"Uzman Posta Kadınlar 2. Ligi - {today_str} Maç Sonuçları"
-    html = f"<h2>{today_str} - Kadınlar 2. Lig Maç Sonuçları</h2>"
-    html += "<p>Uzman Posta Kadınlar 2. Ligi'nde bugün oynanan maçların sonuçları:</p>"
-    html += "<h3>Kadınlar 2. Ligi</h3><ul>"
+    title = f"Uzman Posta Kadinlar 2. Ligi - {today_str} Mac Sonuclari"
+    html = f"<h2>{today_str} - Kadinlar 2. Lig Mac Sonuclari</h2>"
+    html += "<p>Uzman Posta Kadinlar 2. Ligi'nde bugun oynanan maclarin sonuclari:</p>"
+    html += "<h3>2. Lig</h3><ul>"
     for m in results:
         html += f"<li><b>{m['home']}</b> {m['score']} <b>{m['away']}</b>"
         if m["sets"]:
             html += f" - {m['sets']}"
         html += "</li>"
     html += "</ul>"
-    html += "<p><i>Kaynak: İstanbul Voleybol İl Temsilciliği</i></p>"
+    html += "<p><i>Kaynak: Istanbul Voleybol Il Temsilciligi</i></p>"
     return title, html
 
 def publish_to_wp(title, html):
@@ -123,7 +119,6 @@ def publish_to_wp(title, html):
     print(r.text[:800])
 
 def main():
-    # Once bugun, bulamazsa dun - skorlar gece giriliyor
     for days_ago in [0, 1]:
         target = tr_today(days_ago)
         results = get_results_for_date(target)
