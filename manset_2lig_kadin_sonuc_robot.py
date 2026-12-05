@@ -44,23 +44,18 @@ def get_results_for_date(target_date):
         text = pg.inner_text("body")
         print("DEBUG TEXT:", text[:3000])
         b.close()
-
     lines = [clean(x) for x in text.split("\n")]
-    # Bos satirlari atma, tarih takibi icin sirali tut ama boslari sil
     lines = [x for x in lines if x != ""]
     last_date = ""
     for i, line in enumerate(lines):
         if re.match(r"^\d{2}\.\d{2}\.\d{4}$", line):
             last_date = line
             continue
-        # Kume satiri: 2LK
         if line == "2LK":
             if last_date != target_date:
                 continue
-            # Bir onceki satir Cinsiyet olmali: K
             if i == 0 or lines[i-1] != "K":
                 continue
-            # Sonraki siralam: Ev, A, -, B, Misafir, Setler
             try:
                 ev = lines[i+1]
                 skor_a = lines[i+2]
@@ -78,7 +73,6 @@ def get_results_for_date(target_date):
                 continue
             if not ev or not misafir:
                 continue
-            # Setler satiri tarih ya da salon gibi gorunuyorsa bos say
             if re.match(r"^\d{2}\.\d{2}\.\d{4}$", setler):
                 setler = ""
             results.append({
@@ -95,39 +89,4 @@ def build_content(results, today_str):
     html += "<p>Uzman Posta Kadinlar 2. Ligi'nde bugun oynanan maclarin sonuclari:</p>"
     html += "<h3>2. Lig</h3><ul>"
     for m in results:
-        html += f"<li><b>{m['home']}</b> {m['score']} <b>{m['away']}</b>"
-        if m["sets"]:
-            html += f" - {m['sets']}"
-        html += "</li>"
-    html += "</ul>"
-    html += "<p><i>Kaynak: Istanbul Voleybol Il Temsilciligi</i></p>"
-    return title, html
-
-def publish_to_wp(title, html):
-    url = f"{WP_URL}/wp-json/wp/v2/posts"
-    data = {"title": title, "content": html, "status": "publish"}
-    cat_id = get_category_id()
-    if cat_id:
-        data["categories"] = [cat_id]
-    if COVER_ID:
-        try:
-            data["featured_media"] = int(COVER_ID)
-        except:
-            pass
-    r = requests.post(url, json=data, auth=(WP_USER, WP_PASS), timeout=30)
-    print("WP:", r.status_code)
-    print(r.text[:800])
-
-def main():
-    for days_ago in [0, 1]:
-        target = tr_today(days_ago)
-        results = get_results_for_date(target)
-        print(f"{target} - Toplam sonuc: {len(results)}")
-        if results:
-            title, html = build_content(results, target)
-            publish_to_wp(title, html)
-            return
-    print("Sonuc yok, haber basilmedi.")
-
-if __name__ == "__main__":
-    main()
+        html += f"<li><b>{m['home']}</b> {m
