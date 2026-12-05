@@ -1,0 +1,31 @@
+name: 2. Lig Erkek Sonuç
+
+on:
+  schedule:
+    # Cuma, C.tesi, Pazar, P.tesi 23:00 İstanbul = 20:00 UTC
+    - cron: '0 20 * * 5,6,0,1'
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Paketleri kur
+        run: |
+          pip install requests playwright
+          playwright install chromium --with-deps
+
+      - name: Erkek 2. Lig Sonuçları Bas
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          WP_COVER_ID_2LIG_ERKEK: ${{ secrets.WP_COVER_ID_2LIG_ERKEK }}
+        run: python manset_2lig_erkek_sonuc_robot.py
