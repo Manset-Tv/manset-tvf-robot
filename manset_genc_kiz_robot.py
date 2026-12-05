@@ -34,61 +34,55 @@ def download_excel():
         print(f"Site aciliyor: {EXCEL_PAGE_URL}")
         page.goto(EXCEL_PAGE_URL, timeout=60000)
         page.wait_for_timeout(3000)
-        info = page.evaluate("""() => {
+        infos = page.evaluate("""() => {
             const lists = Array.from(document.querySelectorAll('.dokuman-list, .dokuman-box'));
-            // En yeni HAFTA karti: 14 HAFTA, 15 HAFTA... hangisi en ustteyse o
-            const matches = lists.filter(l => /\b\d{1,2}\s*HAFTA\b/i.test(l.textContent||''));
-            if (!matches.length) return null;
-            const lst = matches[0];
-            const m = (lst.textContent||'').match(/\b\d{1,2}\s*HAFTA\b/i);
-            const gv = (sel) => { const el = lst.querySelector(sel); return el ? el.value : ''; };
-            return { hafta: m ? m[0] : '', dosyaadi: gv('input[id*="hfDosyaadi"]'), dosyayolu: gv('input[id*="hfDosyayolu"]') };
+            const matches = lists.filter(l => /\\b\\d{1,2}\\s*HAFTA\\b/i.test(l.textContent||''));
+            return matches.slice(0,2).map(lst => {
+                const m = (lst.textContent||'').match(/\\b\\d{1,2}\\s*HAFTA\\b/i);
+                const gv = (sel) => { const el = lst.querySelector(sel); return el ? el.value : ''; };
+                return { hafta: m ? m[0] : '', dosyaadi: gv('input[id*="hfDosyaadi"]'), dosyayolu: gv('input[id*="hfDosyayolu"]') };
+            });
         }""")
-        print(f"DOSYA BILGISI: {info} - secilen hafta karti")
-        data = None
-        if info and info.get('dosyaadi'):
-            yol = (info.get('dosyayolu') or '/Uploads/Documents/Excel/').strip()
-            if not yol.endswith('/'): yol += '/'
-            url = "https://istanbul.voleyboliltemsilciligi.com" + yol + info['dosyaadi']
-            print(f"DIREKT URL: {url}")
-            try:
-                resp = page.request.get(url, timeout=60000)
-                body = resp.body()
-                print(f"Playwright direkt: status={resp.status} boyut={len(body)}")
-                if len(body) > 100 and body[:2] == b"PK": data = body
-            except Exception as e:
-                print(f"Playwright direkt olmadi: {e}")
-            if data is None:
+        print(f"DOSYA BILGISI: {infos} - ilk 2 hafta karti aliniyor")
+        datas = []
+        for info in (infos or []):
+            data = None
+            if info and info.get('dosyaadi'):
+                yol = (info.get('dosyayolu') or '/Uploads/Documents/Excel/').strip()
+                if not yol.endswith('/'): yol += '/'
+                url = "https://istanbul.voleyboliltemsilciligi.com" + yol + info['dosyaadi']
+                print(f"DIREKT URL: {url} hafta={info.get('hafta')}")
                 try:
-                    r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
-                    print(f"Requests direkt: status={r.status_code} boyut={len(r.content)}")
-                    if len(r.content) > 100 and r.content[:2] == b"PK": data = r.content
+                    resp = page.request.get(url, timeout=60000)
+                    body = resp.body()
+                    print(f"Playwright direkt: status={resp.status} boyut={len(body)}")
+                    if len(body) > 100 and body[:2] == b"PK": data = body
                 except Exception as e:
-                    print(f"Requests direkt olmadi: {e}")
-        if data is None:
-            try:
-                print("Yedek: ImageButton tiklaniyor...")
-                btn = page.locator('.dokuman-list input[type="image"]').first.first
-                with page.expect_download(timeout=30000) as dl_info:
-                    btn.click(timeout=10000)
-                dl = dl_info.value
-                b = pathlib.Path(dl.path()).read_bytes()
-                print(f"DOWNLOAD: {dl.suggested_filename} boyut={len(b)}")
-                if len(b) > 100 and b[:2] == b"PK": data = b
-            except Exception as e:
-                print(f"ImageButton olmadi: {e}")
+                    print(f"Playwright direkt olmadi: {e}")
+                if data is None:
+                    try:
+                        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
+                        print(f"Requests direkt: status={r.status_code} boyut={len(r.content)}")
+                        if len(r.content) > 100 and r.content[:2] == b"PK": data = r.content
+                    except Exception as e:
+                        print(f"Requests direkt olmadi: {e}")
+            if data is not None:
+                datas.append(data)
+                print(f"EXCEL ALINDI hafta={info.get('hafta')} boyut={len(data)}")
         browser.close()
-        if data is None:
-            raise RuntimeError(f"Excel alinamadi. DOSYA BILGISI={info}")
-        print(f"EXCEL ALINDI boyut={len(data)}")
-        return data
-def parse_girls_for_date(xlsx_bytes, target_date):
+        if not datas:
+            raise RuntimeError(f"Excel alinamadi. DOSYA BILGISI={infos}")
+        print(f"TOPLAM EXCEL: {len(datas)} adet")
+        return datas
+def parse_one_workbook(xlsx_bytes, target_date):
     wb = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True)
     ws = None
     for name in wb.sheetnames:
         if "HAFTA" in norm(name):
             ws = wb[name]; break
-    if ws is None: raise RuntimeError(f"HAFTA sayfasi bulunamadi. Sayfalar: {wb.sheetnames}")
+    if ws is None:
+        print(f"HAFTA sayfasi bulunamadi. Sayfalar: {wb.sheetnames}")
+        return []
     print(f"Kullanilan sayfa: {ws.title}")
     matches, cur_date, cur_salon = [], None, None
     for row in ws.iter_rows(values_only=True):
@@ -120,6 +114,18 @@ def parse_girls_for_date(xlsx_bytes, target_date):
         grup = str(e).strip() if e else ""
         matches.append({"kod": kod, "kategori": CODE_TO_NAME[kod], "saat": saat_str, "ev": str(b).strip(), "dep": str(c).strip(), "salon": cur_salon or "", "grup": grup})
     return matches
+def parse_girls_for_date(xlsx_list, target_date):
+    if isinstance(xlsx_list, (bytes, bytearray)):
+        xlsx_list = [xlsx_list]
+    all_matches = []
+    seen = set()
+    for xlsx_bytes in xlsx_list:
+        for m in parse_one_workbook(xlsx_bytes, target_date):
+            key = (m["kod"], m["saat"], m["ev"], m["dep"], m["salon"])
+            if key in seen: continue
+            seen.add(key)
+            all_matches.append(m)
+    return all_matches
 def build_html(target_date, matches):
     gun_adlari = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"]
     tarih_tr = f"{target_date.day:02d}.{target_date.month:02d}.{target_date.year} {gun_adlari[target_date.weekday()]}"
@@ -152,7 +158,6 @@ def publish_to_wp(title, html, target_date):
         except: pass
     auth = base64.b64encode(f"{WP_USER}:{WP_APP_PASSWORD}".encode()).decode()
     headers = {"Authorization": f"Basic {auth}", "Content-Type": "application/json"}
-    # Kalici Baglantilar Duz oldugu icin /wp-json/ IIS'de 404 veriyor, rest_route kullan
     base = WP_URL.split("/wp-json")[0].rstrip("/")
     endpoints = [f"{base}/?rest_route=/wp/v2/posts", f"{base}/index.php?rest_route=/wp/v2/posts", f"{base}/wp-json/wp/v2/posts"]
     r = None
