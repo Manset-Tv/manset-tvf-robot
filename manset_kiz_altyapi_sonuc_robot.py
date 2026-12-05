@@ -69,13 +69,6 @@ def get_results(target):
         ups = [clean(c).upper() for c in cells]
         if "K" not in ups:
             continue
-        # Kume'yi bul
-        kume = ""
-        for c in ups:
-            if c and c not in ["K", "E", ""]:
-                # Kume genelde K'dan sonra gelir
-                pass
-        # Kume = K'dan sonraki hucre
         try:
             ki = ups.index("K")
             kume = ups[ki + 1] if len(ups) > ki + 1 else ""
@@ -83,14 +76,11 @@ def get_results(target):
             continue
         if not kume:
             continue
-        if kume.startswith("2LK"):
+        # SADECE ALTYAPI KIZ: GK, YK, KK, MK ile baslayanlar
+        # GKSL, GK1L, GK2L, YKSL, YK1L, KKSL, MKSL hepsi girer
+        # 1LK, 2LK, UNIK, BYK girmez
+        if not (kume.startswith("GK") or kume.startswith("YK") or kume.startswith("KK") or kume.startswith("MK")):
             continue
-        if kume in ["UNIK", "BYK"]:
-            continue
-        if kume.startswith("BYK"):
-            continue
-        # Sadece altyapi kumeleri: GK, YK, KK, MK icerenler + GSL, YSL vb
-        # Hepsini al, 2LK disi zaten altyapi
         si = -1
         for i, c in enumerate(cells):
             if re.match(r"^\d{2}:\d{2}$", clean(c)):
@@ -125,7 +115,6 @@ def build(results, today_str):
     t = "Altyapi Kiz - " + today_str + " Mac Sonuclari"
     h = "<h2>" + today_str + "</h2>"
     h += "<p>Bugun oynanan altyapi kiz maclari:</p>"
-    # Kumeye gore grupla
     gruplar = {}
     for m in results:
         k = m["kume"]
