@@ -2,98 +2,173 @@ import os
 import re
 import requests
 from datetime import datetime
+from datetime import timedelta
+from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 
 WP_URL = os.environ.get("WP_URL", "").rstrip("/")
 WP_USER = os.environ.get("WP_USER", "")
 WP_PASS = os.environ.get("WP_APP_PASSWORD", "")
-COVER_ID = os.environ.get("WP_COVER_ID_KIZ_SONUC", "")
-
-SITE_URL = "https://istanbul.voleyboliltemsilciligi.com/"
-KIZ_KODLARI = ["GKSL", "YKSL", "KKSL", "MDKSL", "GK1L", "YK1L", "KK1L", "MDK1L", "GK2L", "YK2L", "KK2L", "MDK2L"]
+COVER_ID = os.environ.get("WP_COVER_ID_ALTYAPI_KIZ", "")
+IL_URL = "https://istanbul.voleyboliltemsilciligi.com/"
+SLUG = "altyapi-maclari"
 
 def clean(t):
-    return re.sub(r"\s+", " ", (t or "")).strip()
+    t = t or ""
+    t = re.sub(r"\s+", " ", t)
+    return t.strip()
 
-def get_results():
-    today_str = datetime.now().strftime("%d.%m.%Y")
-    results_by_kume = {}
+def tr_today(ago):
+    tz = ZoneInfo("Europe/Istanbul")
+    d = datetime.now(tz) - timedelta(days=ago)
+    return d.strftime("%d.%m.%Y")
+
+def wp_get_cat():
+    u = WP_URL + "/?rest_route=/wp/v2/categories&slug=" + SLUG
+    try:
+        r = requests.get(u, auth=(WP_USER, WP_PASS), timeout=30)
+        d = r.json()
+        if isinstance(d, list) and len(d) > 0:
+            return d[0]["id"]
+    except Exception as e:
+        print("Kat hata:", e)
+    print("Kat bulunamadi, katsiz basacak.")
+    return None
+
+def wp_post_post(data):
+    u = WP_URL + "/?rest_route=/wp/v2/posts"
+    r = requests.post(u, json=data, auth=(WP_USER, WP_PASS), timeout=30)
+    print("WP POST:", r.status_code)
+    print(r.text[:300])
+    return r
+
+def get_results(target):
+    out = []
     with sync_playwright() as p:
         b = p.chromium.launch(headless=True)
         pg = b.new_page()
-        pg.goto(SITE_URL, timeout=60000)
-        pg.wait_for_timeout(4000)
-        rows = pg.query_selector_all("table tr")
-        print(f"Toplam satir: {len(rows)}")
-        last_date = ""
-        for r in rows:
-            cells = [clean(c.inner_text()) for c in r.query_selector_all("td")]
-            if len(cells) in [0, 1, 2, 3, 4, 5, 6, 7, 8]:
-                continue
-            tarih = cells[0] if cells[0] else last_date
-            if tarih:
-                last_date = tarih
-            if tarih != today_str:
-                continue
-            try:
-                kume = cells[4]
-                ev = cells[5]
-                a_skor = cells[6]
-                b_skor = cells[7]
-                misafir = cells[8]
-                setler = " ".join(cells[9:]) if len(cells) in [10, 11, 12, 13, 14, 15, 16] else ""
-            except:
-                continue
-            if kume not in KIZ_KODLARI:
-                continue
-            if not a_skor.strip() or not b_skor.strip():
-                continue
-            if a_skor.strip() == "-" or b_skor.strip() == "-":
-                continue
-            if kume not in results_by_kume:
-                results_by_kume[kume] = []
-            results_by_kume[kume].append({
-                "ev": ev, "a": a_skor, "b": b_skor, "misafir": misafir, "setler": setler, "saat": cells[2], "salon": cells[1]
-            })
+        pg.goto(IL_URL, timeout=60000)
+        pg.wait_for_timeout(5000)
+        js = "els => els.map(e => [...e.querySelectorAll('td,th')].map(c => c.innerText.trim()))"
+        all_rows = pg.eval_on_selector_all("table tr", js)
+        print("Satir sayisi:", len(all_rows))
         b.close()
-    return today_str, results_by_kume
+    last = ""
+    for cells in all_rows:
+        if not cells:
+            continue
+        if "Ev Sahibi" in " ".join(cells):
+            continue
+        for c in cells:
+            m = re.search(r"\d{2}\.\d{2}\.\d{4}", c)
+            if m:
+                last = m.group(0)
+                break
+        if last != target:
+            continue
+        ups = [clean(c).upper() for c in cells]
+        if "K" not in ups:
+            continue
+        # Kume'yi bul
+        kume = ""
+        for c in ups:
+            if c and c not in ["K", "E", ""]:
+                # Kume genelde K'dan sonra gelir
+                pass
+        # Kume = K'dan sonraki hucre
+        try:
+            ki = ups.index("K")
+            kume = ups[ki + 1] if len(ups) > ki + 1 else ""
+        except:
+            continue
+        if not kume:
+            continue
+        if kume.startswith("2LK"):
+            continue
+        if kume in ["UNIK", "BYK"]:
+            continue
+        if kume.startswith("BYK"):
+            continue
+        # Sadece altyapi kumeleri: GK, YK, KK, MK icerenler + GSL, YSL vb
+        # Hepsini al, 2LK disi zaten altyapi
+        si = -1
+        for i, c in enumerate(cells):
+            if re.match(r"^\d{2}:\d{2}$", clean(c)):
+                si = i
+                break
+        if si < 0:
+            continue
+        try:
+            ev = clean(cells[si + 1])
+            a = clean(cells[si + 2])
+            v = clean(cells[si + 3])
+            if re.match(r"^\d+$", v):
+                bb = v
+                mis = clean(cells[si + 4])
+                st = clean(cells[si + 5]) if len(cells) > si + 5 else ""
+            else:
+                bb = clean(cells[si + 4])
+                mis = clean(cells[si + 5])
+                st = clean(cells[si + 6]) if len(cells) > si + 6 else ""
+        except:
+            continue
+        if not re.match(r"^\d+$", a):
+            continue
+        if not re.match(r"^\d+$", bb):
+            continue
+        if not ev or not mis:
+            continue
+        out.append({"kume": kume, "home": ev, "score": a + "-" + bb, "away": mis, "sets": st})
+    return out
 
-def build_content(results_by_kume, today_str):
-    title = f"Altyapı Kızlar - {today_str} Maç Sonuçları"
-    html = f"<h2>{today_str} - Altyapı Kızlar Maç Sonuçları</h2>"
-    html += "<p>İstanbul Altyapı Kızlar liglerinde bugün oynanan maçların sonuçları:</p>"
-    for kume in sorted(results_by_kume.keys()):
-        html += f"<h3>{kume}</h3><ul>"
-        for m in results_by_kume[kume]:
-            html += f"<li><b>{m['ev']}</b> {m['a']}-{m['b']} <b>{m['misafir']}</b>"
-            if m['setler']:
-                html += f" - {m['setler']}"
-            html += f" <i>({m['saat']} - {m['salon']})</i></li>"
-        html += "</ul>"
-    html += "<p><i>Kaynak: İstanbul Voleybol İl Temsilciliği</i></p>"
-    return title, html
+def build(results, today_str):
+    t = "Altyapi Kiz - " + today_str + " Mac Sonuclari"
+    h = "<h2>" + today_str + "</h2>"
+    h += "<p>Bugun oynanan altyapi kiz maclari:</p>"
+    # Kumeye gore grupla
+    gruplar = {}
+    for m in results:
+        k = m["kume"]
+        if k not in gruplar:
+            gruplar[k] = []
+        gruplar[k].append(m)
+    for k in sorted(gruplar.keys()):
+        h += "<h3>" + k + "</h3><ul>"
+        for m in gruplar[k]:
+            h += "<li><b>" + m["home"] + "</b> " + m["score"] + " <b>" + m["away"] + "</b>"
+            if m["sets"]:
+                h += " - " + m["sets"]
+            h += "</li>"
+        h += "</ul>"
+    h += "<p><i>Kaynak: Il Temsilciligi</i></p>"
+    return t, h
 
-def publish_to_wp(title, html):
-    url = f"{WP_URL}/wp-json/wp/v2/posts"
+def publish(title, html):
     data = {"title": title, "content": html, "status": "publish"}
+    cid = wp_get_cat()
+    if cid:
+        data["categories"] = [cid]
     if COVER_ID:
         try:
             data["featured_media"] = int(COVER_ID)
         except:
             pass
-    r = requests.post(url, json=data, auth=(WP_USER, WP_PASS), timeout=30)
-    print("WP:", r.status_code)
-    print(r.text[:800])
+    r = wp_post_post(data)
+    if r is not None and r.status_code in [200, 201]:
+        print("BASARILI:", r.status_code)
 
 def main():
-    today_str, results_by_kume = get_results()
-    total = sum(len(v) for v in results_by_kume.values())
-    print(f"{today_str} - Toplam sonuc: {total} - Kumeler: {list(results_by_kume.keys())}")
-    if total == 0:
-        print("Sonuc yok, haber basilmedi.")
-        return
-    title, html = build_content(results_by_kume, today_str)
-    publish_to_wp(title, html)
+    for ago in [0, 1]:
+        target = tr_today(ago)
+        res = get_results(target)
+        print(target, "Toplam:", len(res))
+        for m in res:
+            print(m["kume"], m["home"], m["score"], m["away"])
+        if res:
+            t, h = build(res, target)
+            publish(t, h)
+            return
+    print("Sonuc yok.")
 
 if __name__ == "__main__":
     main()
