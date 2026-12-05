@@ -43,61 +43,54 @@ def get_results(target):
         pg = b.new_page()
         pg.goto(IL_URL, timeout=60000)
         pg.wait_for_timeout(5000)
-        js = """
-        () => {
-          let rows = [];
-          document.querySelectorAll('table tr').forEach(tr => {
-            let d = {};
-            tr.querySelectorAll('td,th').forEach(c => {
-              d[c.cellIndex] = c.innerText.trim();
-            });
-            rows.push(d);
-          });
-          return rows;
-        }
-        """
-        rows = pg.evaluate(js)
-        print("Satir sayisi:", len(rows))
+        js = "els => els.map(e => [...e.querySelectorAll('td,th')].map(c => c.innerText.trim()))"
+        all_rows = pg.eval_on_selector_all("table tr", js)
+        print("Satir sayisi:", len(all_rows))
         b.close()
     last = ""
-    for d in rows:
-        # d anahtari = gercek sutun numarasi
-        # 0 Tarih, 1 Salon, 2 Saat, 3 Ev, 4 A, 5 Tire, 6 B, 7 Misafir, 8 Setler, 10 C, 11 Kume
-        # Bazi tablolarda tire sutunu yok, o zaman 5 B, 6 Misafir olur. Onu altta kontrol ediyoruz.
-        txt = " ".join(d.values())
-        if "Ev Sahibi" in txt:
+    for cells in all_rows:
+        if not cells:
             continue
-        if 0 in d:
-            m = re.search(r"\d{2}\.\d{2}\.\d{4}", d[0])
+        joined = " ".join(cells)
+        if "Ev Sahibi" in joined:
+            continue
+        # Tarih bu satirda varsa guncelle
+        for c in cells:
+            m = re.search(r"\d{2}\.\d{2}\.\d{4}", c)
             if m:
                 last = m.group(0)
+                break
         if last != target:
             continue
-        # C ve Kume'yi degerden bul, sutun kaymasina takilma
-        # Kume 2LK olan hucreyi bul
-        kume_found = False
-        cins_found = False
-        for k, v in d.items():
-            vv = clean(v).upper()
-            if vv == "2LK":
-                kume_found = True
-            if vv == "K":
-                cins_found = True
-        if not cins_found or not kume_found:
+        # K ve 2LK bu satirda mi?
+        ups = [clean(c).upper() for c in cells]
+        if "K" not in ups:
             continue
-        # Ev / Skor / Misafir: sutun numarasiyla al
-        ev = clean(d.get(3, ""))
-        a = clean(d.get(4, ""))
-        # 5 tire ise B 6'da, 5 sayi ise B 5'te
-        v5 = clean(d.get(5, ""))
-        if re.match(r"^\d+$", v5):
-            bb = v5
-            mis = clean(d.get(6, ""))
-            st = clean(d.get(7, ""))
-        else:
-            bb = clean(d.get(6, ""))
-            mis = clean(d.get(7, ""))
-            st = clean(d.get(8, ""))
+        if "2LK" not in ups:
+            continue
+        # Saati bul, ona kilitlen
+        si = -1
+        for i, c in enumerate(cells):
+            if re.match(r"^\d{2}:\d{2}$", clean(c)):
+                si = i
+                break
+        if si < 0:
+            continue
+        # Saat + 1 = Ev, +2 = A, +3 = B veya tire, +4 = Misafir
+        try:
+            ev = clean(cells[si + 1])
+            a = clean(cells[si + 2])
+            v = clean(cells[si + 3])
+            if re.match(r"^\d+$", v):
+                bb = v
+                mis = clean(cells[si + 4])
+                st = clean(cells[si + 5]) if len(cells) > si + 5 else ""
+            else:
+                bb = clean(cells[si + 4])
+                mis = clean(cells[si + 5])
+                st = clean(cells[si + 6]) if len(cells) > si + 6 else ""
+        except:
+            continue
         if not re.match(r"^\d+$", a):
             continue
         if not re.match(r"^\d+$", bb):
