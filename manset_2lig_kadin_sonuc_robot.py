@@ -42,11 +42,21 @@ def get_results(target):
         b = p.chromium.launch(headless=True)
         pg = b.new_page()
         pg.goto(IL_URL, timeout=60000)
-        pg.wait_for_timeout(4000)
-        text = pg.inner_text("body")
-        print("DEBUG:", text[:2000])
+        pg.wait_for_timeout(5000)
+        tables = pg.eval_on_selector_all("table", "els => els.map(e => e.innerText)")
+        print("Tablo sayisi:", len(tables))
         b.close()
-    lines = text.split("\n")
+    # Ev Sahibi yazan tabloyu bul
+    table_text = ""
+    for t in tables:
+        if "Ev Sahibi" in t:
+            table_text = t
+            break
+    if not table_text:
+        print("Mac tablosu bulunamadi")
+        return out
+    print("DEBUG TABLO:", table_text[:2000])
+    lines = table_text.split("\n")
     lines = [clean(x) for x in lines]
     lines = [x for x in lines if x != ""]
     last = ""
@@ -55,35 +65,39 @@ def get_results(target):
         if m:
             last = line
             continue
-        if line == "2LK":
-            if last != target:
-                continue
-            if i == 0:
-                continue
-            if lines[i-1] != "K":
-                continue
-            try:
-                ev = lines[i+1]
-                a = lines[i+2]
-                tire = lines[i+3]
-                bb = lines[i+4]
-                mis = lines[i+5]
-                st = lines[i+6]
-            except IndexError:
-                continue
-            if tire != "-":
-                continue
-            if not re.match(r"^\d+$", a):
-                continue
-            if not re.match(r"^\d+$", bb):
-                continue
-            if not ev or not mis:
-                continue
-            sets = ""
-            if "(" in st:
-                sets = st
-            sc = a + "-" + bb
-            out.append({"home": ev, "score": sc, "away": mis, "sets": sets})
+        # Satir tek satirda da olabilir: ... K 2LK Ev 3 - 0 Misafir ...
+        if "2LK" not in line:
+            continue
+        # Tarih: satirda varsa onu al, yoksa son tarih
+        dm = re.search(r"\d{2}\.\d{2}\.\d{4}", line)
+        d = dm.group(0) if dm else last
+        if d != target:
+            continue
+        if " K " not in (" " + line + " "):
+            continue
+        # Skor: 3 - 0 seklinde
+        sm = re.search(r"(\d+)\s*-\s*(\d+)", line)
+        if not sm:
+            continue
+        # Ev ve Misafir: 2LK sonrasi ve skor oncesi / sonrasi
+        try:
+            after = line.split("2LK", 1)[1]
+            parts = re.split(r"\d+\s*-\s*\d+", after, maxsplit=1)
+            ev = clean(parts[0])
+            mis = clean(parts[1]) if len(parts) > 1 else ""
+            # Misafirden set parantezini at
+            mis = re.split(r"\(", mis)[0]
+            mis = clean(mis)
+            # Evden saat / salon kalintisini temizle: son 2 kelimeyi al
+            ev_words = ev.split()
+            if len(ev_words) > 4:
+                ev = " ".join(ev_words[-4:])
+        except Exception:
+            continue
+        if not ev or not mis:
+            continue
+        sc = sm.group(1) + "-" + sm.group(2)
+        out.append({"home": ev, "score": sc, "away": mis, "sets": ""})
     return out
 
 def build(results, today_str):
@@ -101,11 +115,7 @@ def build(results, today_str):
         li += m["score"]
         li += " <b>"
         li += m["away"]
-        li += "</b>"
-        if m["sets"]:
-            li += " - "
-            li += m["sets"]
-        li += "</li>"
+        li += "</b></li>"
         h += li
     h += "</ul>"
     h += "<p><i>Kaynak: Il Temsilciligi</i></p>"
