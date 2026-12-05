@@ -25,6 +25,18 @@ def parse_turkish_date(text):
     mp = {"OCAK":1,"SUBAT":2,"MART":3,"NISAN":4,"MAYIS":5,"HAZIRAN":6,"TEMMUZ":7,"AGUSTOS":8,"EYLUL":9,"EKIM":10,"KASIM":11,"ARALIK":12}
     if ay not in mp: return None
     return datetime.date(yil, mp[ay], gun)
+def kort_bul(row):
+    for c in row:
+        if c is None: continue
+        m = re.search(r"KORT\s*([1-5])", norm(c))
+        if m: return f"Kort {m.group(1)}"
+    return ""
+def salon_birlestir(base, kort):
+    base = (base or "").strip()
+    if not kort: return base
+    if "KORT" in norm(base): return base
+    if not base: return kort
+    return f"{base} - {kort}"
 def download_excel():
     from playwright.sync_api import sync_playwright
     print("Playwright aciliyor...")
@@ -111,14 +123,17 @@ def parse_one_workbook(xlsx_bytes, target_date):
     matches, cur_date, cur_salon = [], None, None
     for row in ws.iter_rows(values_only=True):
         a = row[0] if len(row)>0 else None; b = row[1] if len(row)>1 else None; c = row[2] if len(row)>2 else None; d = row[3] if len(row)>3 else None; e = row[4] if len(row)>4 else None; f = row[5] if len(row)>5 else None
+        kort_row = kort_bul(row)
         if b and isinstance(b, str) and re.search(r"\d{1,2}\s+\w+\s+\d{4}", b):
             parsed = parse_turkish_date(b)
             if parsed:
                 cur_date = parsed
-                if f and isinstance(f, str) and len(str(f).strip())>3: cur_salon = str(f).strip()
+                if f and isinstance(f, str) and len(str(f).strip())>3: cur_salon = salon_birlestir(str(f).strip(), kort_row)
+                elif kort_row: cur_salon = salon_birlestir(cur_salon, kort_row)
                 continue
         if b is None or str(b).strip()=="":
-            if f and isinstance(f, str) and len(str(f).strip())>3 and cur_date is not None: cur_salon = str(f).strip()
+            if f and isinstance(f, str) and len(str(f).strip())>3 and cur_date is not None: cur_salon = salon_birlestir(str(f).strip(), kort_row)
+            elif kort_row and cur_salon: cur_salon = salon_birlestir(cur_salon, kort_row)
             continue
         saat_str = ""
         if a is not None:
@@ -142,7 +157,8 @@ def parse_one_workbook(xlsx_bytes, target_date):
             elif "MIDI" in kod_raw: kod = "MDK2L"
         if not kod: continue
         grup = str(e).strip() if e else ""
-        matches.append({"kod": kod, "kategori": CODE_TO_NAME[kod], "saat": saat_str, "ev": str(b).strip(), "dep": str(c).strip(), "salon": cur_salon or "", "grup": grup})
+        salon_final = salon_birlestir(cur_salon, kort_row)
+        matches.append({"kod": kod, "kategori": CODE_TO_NAME[kod], "saat": saat_str, "ev": str(b).strip(), "dep": str(c).strip(), "salon": salon_final or "", "grup": grup})
     return matches
 def parse_girls_for_date(xlsx_list, target_date):
     if isinstance(xlsx_list, (bytes, bytearray)):
