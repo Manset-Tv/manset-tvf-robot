@@ -37,10 +37,17 @@ def download_excel():
         infos = page.evaluate("""() => {
             const lists = Array.from(document.querySelectorAll('.dokuman-list, .dokuman-box'));
             const matches = lists.filter(l => /\\b\\d{1,2}\\s*HAFTA\\b/i.test(l.textContent||''));
+            const getVal = (lst, needle) => {
+                const inputs = Array.from(lst.querySelectorAll('input'));
+                const f = inputs.find(el => (el.id||'').toLowerCase().includes(needle));
+                if (f) return f.value;
+                const all = Array.from(document.querySelectorAll('input'));
+                const f2 = all.find(el => (el.id||'').toLowerCase().includes(needle));
+                return f2 ? f2.value : '';
+            };
             return matches.slice(0,2).map(lst => {
                 const m = (lst.textContent||'').match(/\\b\\d{1,2}\\s*HAFTA\\b/i);
-                const gv = (sel) => { const el = lst.querySelector(sel); return el ? el.value : ''; };
-                return { hafta: m ? m[0] : '', dosyaadi: gv('input[id*="hfDosyaadi"]'), dosyayolu: gv('input[id*="hfDosyayolu"]') };
+                return { hafta: m ? m[0] : '', dosyaadi: getVal(lst, 'hfdosyaadi'), dosyayolu: getVal(lst, 'hfdosyayolu') };
             });
         }""")
         print(f"DOSYA BILGISI: {infos} - ilk 2 hafta karti aliniyor")
@@ -69,6 +76,22 @@ def download_excel():
             if data is not None:
                 datas.append(data)
                 print(f"EXCEL ALINDI hafta={info.get('hafta')} boyut={len(data)}")
+        if not datas:
+            print("Yedek: Butonla indirme deneniyor...")
+            try:
+                btns = page.locator('.dokuman-list input[type="image"]')
+                for i in range(min(2, btns.count())):
+                    try:
+                        with page.expect_download(timeout=30000) as dl_info:
+                            btns.nth(i).click(timeout=10000)
+                        dl = dl_info.value
+                        b = pathlib.Path(dl.path()).read_bytes()
+                        print(f"DOWNLOAD {i}: {dl.suggested_filename} boyut={len(b)}")
+                        if len(b) > 100 and b[:2] == b"PK": datas.append(b)
+                    except Exception as e:
+                        print(f"Buton {i} olmadi: {e}")
+            except Exception as e:
+                print(f"Yedek buton olmadi: {e}")
         browser.close()
         if not datas:
             raise RuntimeError(f"Excel alinamadi. DOSYA BILGISI={infos}")
