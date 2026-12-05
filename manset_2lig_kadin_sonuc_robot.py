@@ -43,61 +43,46 @@ def get_results(target):
         pg = b.new_page()
         pg.goto(IL_URL, timeout=60000)
         pg.wait_for_timeout(5000)
-        tables = pg.eval_on_selector_all("table", "els => els.map(e => e.innerText)")
+        js = "els => els.map(e => [...e.querySelectorAll('td,th')].map(c => c.innerText.trim()))"
+        tables = pg.eval_on_selector_all("table", "els => els.map(e => e.outerHTML.slice(0,200))")
         print("Tablo sayisi:", len(tables))
+        # Tum tablolardaki satirlari topla
+        all_rows = pg.eval_on_selector_all("table tr", js)
+        print("Satir sayisi:", len(all_rows))
         b.close()
-    # Ev Sahibi yazan tabloyu bul
-    table_text = ""
-    for t in tables:
-        if "Ev Sahibi" in t:
-            table_text = t
-            break
-    if not table_text:
-        print("Mac tablosu bulunamadi")
-        return out
-    print("DEBUG TABLO:", table_text[:2000])
-    lines = table_text.split("\n")
-    lines = [clean(x) for x in lines]
-    lines = [x for x in lines if x != ""]
     last = ""
-    for i, line in enumerate(lines):
-        m = re.match(r"^\d{2}\.\d{2}\.\d{4}$", line)
+    for cells in all_rows:
+        if not cells or len(cells) < 11:
+            continue
+        # Baslik satirini atla
+        if "Ev Sahibi" in " ".join(cells):
+            continue
+        tarih = clean(cells[0])
+        m = re.match(r"^\d{2}\.\d{2}\.\d{4}$", tarih)
         if m:
-            last = line
+            last = tarih
+        if last != target:
             continue
-        # Satir tek satirda da olabilir: ... K 2LK Ev 3 - 0 Misafir ...
-        if "2LK" not in line:
+        cins = clean(cells[3]).upper()
+        kume = clean(cells[4]).upper()
+        if cins != "K":
             continue
-        # Tarih: satirda varsa onu al, yoksa son tarih
-        dm = re.search(r"\d{2}\.\d{2}\.\d{4}", line)
-        d = dm.group(0) if dm else last
-        if d != target:
+        if kume != "2LK":
             continue
-        if " K " not in (" " + line + " "):
+        ev = clean(cells[5])
+        a = clean(cells[6])
+        tire = clean(cells[7])
+        bb = clean(cells[8])
+        mis = clean(cells[9])
+        st = clean(cells[10]) if len(cells) > 10 else ""
+        if not re.match(r"^\d+$", a):
             continue
-        # Skor: 3 - 0 seklinde
-        sm = re.search(r"(\d+)\s*-\s*(\d+)", line)
-        if not sm:
-            continue
-        # Ev ve Misafir: 2LK sonrasi ve skor oncesi / sonrasi
-        try:
-            after = line.split("2LK", 1)[1]
-            parts = re.split(r"\d+\s*-\s*\d+", after, maxsplit=1)
-            ev = clean(parts[0])
-            mis = clean(parts[1]) if len(parts) > 1 else ""
-            # Misafirden set parantezini at
-            mis = re.split(r"\(", mis)[0]
-            mis = clean(mis)
-            # Evden saat / salon kalintisini temizle: son 2 kelimeyi al
-            ev_words = ev.split()
-            if len(ev_words) > 4:
-                ev = " ".join(ev_words[-4:])
-        except Exception:
+        if not re.match(r"^\d+$", bb):
             continue
         if not ev or not mis:
             continue
-        sc = sm.group(1) + "-" + sm.group(2)
-        out.append({"home": ev, "score": sc, "away": mis, "sets": ""})
+        sc = a + "-" + bb
+        out.append({"home": ev, "score": sc, "away": mis, "sets": st})
     return out
 
 def build(results, today_str):
@@ -115,7 +100,11 @@ def build(results, today_str):
         li += m["score"]
         li += " <b>"
         li += m["away"]
-        li += "</b></li>"
+        li += "</b>"
+        if m["sets"]:
+            li += " - "
+            li += m["sets"]
+        li += "</li>"
         h += li
     h += "</ul>"
     h += "<p><i>Kaynak: Il Temsilciligi</i></p>"
