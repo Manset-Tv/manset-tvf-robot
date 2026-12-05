@@ -97,4 +97,42 @@ def build_content(results, today_str):
     title = f"Uzman Posta Kadınlar 2. Ligi - {today_str} Maç Sonuçları"
     html = f"<h2>{today_str} - Kadınlar 2. Lig Maç Sonuçları</h2>"
     html += "<p>Uzman Posta Kadınlar 2. Ligi'nde bugün oynanan maçların sonuçları:</p>"
-    html += "<h3>Kadınlar 2.
+    html += "<h3>Kadınlar 2. Ligi</h3><ul>"
+    for m in results:
+        html += f"<li><b>{m['home']}</b> {m['score']} <b>{m['away']}</b>"
+        if m["sets"]:
+            html += f" - {m['sets']}"
+        html += "</li>"
+    html += "</ul>"
+    html += "<p><i>Kaynak: İstanbul Voleybol İl Temsilciliği</i></p>"
+    return title, html
+
+def publish_to_wp(title, html):
+    url = f"{WP_URL}/wp-json/wp/v2/posts"
+    data = {"title": title, "content": html, "status": "publish"}
+    cat_id = get_category_id()
+    if cat_id:
+        data["categories"] = [cat_id]
+    if COVER_ID:
+        try:
+            data["featured_media"] = int(COVER_ID)
+        except:
+            pass
+    r = requests.post(url, json=data, auth=(WP_USER, WP_PASS), timeout=30)
+    print("WP:", r.status_code)
+    print(r.text[:800])
+
+def main():
+    # Once bugun, bulamazsa dun - skorlar gece giriliyor
+    for days_ago in [0, 1]:
+        target = tr_today(days_ago)
+        results = get_results_for_date(target)
+        print(f"{target} - Toplam sonuc: {len(results)}")
+        if results:
+            title, html = build_content(results, target)
+            publish_to_wp(title, html)
+            return
+    print("Sonuc yok, haber basilmedi.")
+
+if __name__ == "__main__":
+    main()
