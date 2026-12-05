@@ -1,4 +1,4 @@
-"""Manset TV - Kizlar Gunluk Robotu - SIFIRDAN TEMIZ"""
+"""Manset TV - Kizlar Gunluk Robotu - SIFIRDAN TEMIZ - TARIH+SALON AYNI SATIR"""
 import os, re, io, pathlib, datetime, requests, base64
 from zoneinfo import ZoneInfo
 import openpyxl
@@ -63,7 +63,7 @@ def download_excel():
                 return { hafta: m ? m[0] : '', dosyaadi: getVal(lst, 'hfdosyaadi'), dosyayolu: getVal(lst, 'hfdosyayolu') };
             });
         }""")
-        print(f"DOSYA BILGISI: {infos} - ilk 2 hafta karti aliniyor")
+        print(f"DOSYA BILGISI: {infos}")
         datas = []
         for info in (infos or []):
             data = None
@@ -121,19 +121,33 @@ def parse_one_workbook(xlsx_bytes, target_date):
         return []
     print(f"Kullanilan sayfa: {ws.title}")
     matches, cur_date, cur_salon = [], None, None
-    for row in ws.iter_rows(values_only=True):
+    for r_idx, row in enumerate(ws.iter_rows(values_only=True), start=1):
         a = row[0] if len(row)>0 else None; b = row[1] if len(row)>1 else None; c = row[2] if len(row)>2 else None; d = row[3] if len(row)>3 else None; e = row[4] if len(row)>4 else None; f = row[5] if len(row)>5 else None
         kort_row = kort_bul(row)
+        # TARIH + SALON AYNI SATIRDA - ORNEK: B="5 Aralik 2026 Cumartesi" F="IBB.Tuzla Kafkale Spor Salonu KORT1"
         if b and isinstance(b, str) and re.search(r"\d{1,2}\s+\w+\s+\d{4}", b):
             parsed = parse_turkish_date(b)
             if parsed:
                 cur_date = parsed
-                if f and isinstance(f, str) and len(str(f).strip())>3: cur_salon = salon_birlestir(str(f).strip(), kort_row)
-                elif kort_row: cur_salon = salon_birlestir(cur_salon, kort_row)
+                # Salon F'de ise al, yoksa satirdaki herhangi bir hucrede ara
+                salon_text = ""
+                if f and isinstance(f, str) and len(str(f).strip())>3: salon_text = str(f).strip()
+                else:
+                    for cell in row:
+                        if cell and isinstance(cell, str) and len(cell.strip())>10 and "SALON" in norm(cell): salon_text = cell.strip(); break
+                if salon_text:
+                    cur_salon = salon_birlestir(salon_text, kort_row)
+                    print(f"SATIR {r_idx} TARIH+SALON: {cur_date} | {cur_salon}")
+                else:
+                    print(f"SATIR {r_idx} TARIH: {cur_date} salon yok")
                 continue
+        # Sadece salon satiri - B bos, F salon
         if b is None or str(b).strip()=="":
-            if f and isinstance(f, str) and len(str(f).strip())>3 and cur_date is not None: cur_salon = salon_birlestir(str(f).strip(), kort_row)
-            elif kort_row and cur_salon: cur_salon = salon_birlestir(cur_salon, kort_row)
+            if f and isinstance(f, str) and len(str(f).strip())>3 and cur_date is not None:
+                cur_salon = salon_birlestir(str(f).strip(), kort_row)
+                print(f"SATIR {r_idx} SALON: {cur_salon}")
+            elif kort_row and cur_salon:
+                cur_salon = salon_birlestir(cur_salon, kort_row)
             continue
         saat_str = ""
         if a is not None:
@@ -155,9 +169,12 @@ def parse_one_workbook(xlsx_bytes, target_date):
             elif "YILDIZ" in kod_raw: kod = "YK2L"
             elif "KUCUK" in kod_raw: kod = "KK2L"
             elif "MIDI" in kod_raw: kod = "MDK2L"
-        if not kod: continue
+        if not kod:
+            print(f"SATIR {r_idx} KOD BULUNAMADI: {d} | {b} vs {c}")
+            continue
         grup = str(e).strip() if e else ""
         salon_final = salon_birlestir(cur_salon, kort_row)
+        print(f"SATIR {r_idx} MAC: {kod} {saat_str} {b} vs {c} | {salon_final}")
         matches.append({"kod": kod, "kategori": CODE_TO_NAME[kod], "saat": saat_str, "ev": str(b).strip(), "dep": str(c).strip(), "salon": salon_final or "", "grup": grup})
     return matches
 def parse_girls_for_date(xlsx_list, target_date):
