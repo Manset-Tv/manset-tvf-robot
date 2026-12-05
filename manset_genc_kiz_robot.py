@@ -1,4 +1,4 @@
-"""Manset TV - Kizlar Gunluk Robotu - SIFIRDAN TEMIZ - TARIH+SALON AYNI SATIR"""
+"""Manset TV - Kizlar Gunluk Robotu - LOG DUZELTME"""
 import os, re, io, pathlib, datetime, requests, base64
 from zoneinfo import ZoneInfo
 import openpyxl
@@ -31,12 +31,36 @@ def kort_bul(row):
         m = re.search(r"KORT\s*([1-5])", norm(c))
         if m: return f"Kort {m.group(1)}"
     return ""
+def salon_mu(txt):
+    n = norm(txt)
+    return ("SALON" in n or "KOMPLEKS" in n or "TESIS" in n or "SPOR" in n and len(txt.strip())>12)
 def salon_birlestir(base, kort):
     base = (base or "").strip()
     if not kort: return base
     if "KORT" in norm(base): return base
     if not base: return kort
     return f"{base} - {kort}"
+def saat_cevir(a):
+    if a is None: return ""
+    if hasattr(a, "strftime"):
+        try: return a.strftime("%H:%M")
+        except: pass
+    if isinstance(a, (int, float)):
+        # Excel saat sayisi: gunun kesri, ornek 0.7708 = 18:30
+        if 0 <= a < 1:
+            total = round(a*24*60)
+            return f"{total//60:02d}:{total%60:02d}"
+        # 1830 gibi sayi
+        s = str(int(a))
+        if len(s)==4: return f"{s[:2]}:{s[2:]}"
+        if len(s)==3: return f"0{s[0]}:{s[1:]}"
+        return ""
+    m = re.search(r"(\d{1,2}:\d{2})", str(a))
+    if m: return m.group(1)
+    # 1830, 18.30 gibi
+    m2 = re.search(r"(\d{1,2})[.,](\d{2})", str(a))
+    if m2: return f"{int(m2.group(1)):02d}:{m2.group(2)}"
+    return ""
 def download_excel():
     from playwright.sync_api import sync_playwright
     print("Playwright aciliyor...")
@@ -89,22 +113,6 @@ def download_excel():
             if data is not None:
                 datas.append(data)
                 print(f"EXCEL ALINDI hafta={info.get('hafta')} boyut={len(data)}")
-        if not datas:
-            print("Yedek: Butonla indirme deneniyor...")
-            try:
-                btns = page.locator('.dokuman-list input[type="image"]')
-                for i in range(min(2, btns.count())):
-                    try:
-                        with page.expect_download(timeout=30000) as dl_info:
-                            btns.nth(i).click(timeout=10000)
-                        dl = dl_info.value
-                        b = pathlib.Path(dl.path()).read_bytes()
-                        print(f"DOWNLOAD {i}: {dl.suggested_filename} boyut={len(b)}")
-                        if len(b) > 100 and b[:2] == b"PK": datas.append(b)
-                    except Exception as e:
-                        print(f"Buton {i} olmadi: {e}")
-            except Exception as e:
-                print(f"Yedek buton olmadi: {e}")
         browser.close()
         if not datas:
             raise RuntimeError(f"Excel alinamadi. DOSYA BILGISI={infos}")
@@ -124,38 +132,32 @@ def parse_one_workbook(xlsx_bytes, target_date):
     for r_idx, row in enumerate(ws.iter_rows(values_only=True), start=1):
         a = row[0] if len(row)>0 else None; b = row[1] if len(row)>1 else None; c = row[2] if len(row)>2 else None; d = row[3] if len(row)>3 else None; e = row[4] if len(row)>4 else None; f = row[5] if len(row)>5 else None
         kort_row = kort_bul(row)
-        # TARIH + SALON AYNI SATIRDA - ORNEK: B="5 Aralik 2026 Cumartesi" F="IBB.Tuzla Kafkale Spor Salonu KORT1"
         if b and isinstance(b, str) and re.search(r"\d{1,2}\s+\w+\s+\d{4}", b):
             parsed = parse_turkish_date(b)
             if parsed:
                 cur_date = parsed
-                # Salon F'de ise al, yoksa satirdaki herhangi bir hucrede ara
                 salon_text = ""
-                if f and isinstance(f, str) and len(str(f).strip())>3: salon_text = str(f).strip()
+                if f and isinstance(f, str) and salon_mu(str(f)): salon_text = str(f).strip()
                 else:
                     for cell in row:
-                        if cell and isinstance(cell, str) and len(cell.strip())>10 and "SALON" in norm(cell): salon_text = cell.strip(); break
+                        if cell and isinstance(cell, str) and salon_mu(cell): salon_text = cell.strip(); break
                 if salon_text:
                     cur_salon = salon_birlestir(salon_text, kort_row)
                     print(f"SATIR {r_idx} TARIH+SALON: {cur_date} | {cur_salon}")
                 else:
                     print(f"SATIR {r_idx} TARIH: {cur_date} salon yok")
                 continue
-        # Sadece salon satiri - B bos, F salon
         if b is None or str(b).strip()=="":
-            if f and isinstance(f, str) and len(str(f).strip())>3 and cur_date is not None:
+            # SADECE gercek salon satiri: F'de SALON / KOMPLEKS / TESIS gecmeli, hakem ismi olmamali
+            if f and isinstance(f, str) and salon_mu(str(f)) and cur_date is not None:
                 cur_salon = salon_birlestir(str(f).strip(), kort_row)
                 print(f"SATIR {r_idx} SALON: {cur_salon}")
-            elif kort_row and cur_salon:
-                cur_salon = salon_birlestir(cur_salon, kort_row)
             continue
-        saat_str = ""
-        if a is not None:
-            if hasattr(a, "strftime"): saat_str = a.strftime("%H:%M")
-            else:
-                m = re.search(r"(\d{1,2}:\d{2})", str(a))
-                if m: saat_str = m.group(1)
-        if not saat_str: continue
+        saat_str = saat_cevir(a)
+        if not saat_str:
+            # Saat okunamadiysa logla ki bir daha kor olmayalim
+            print(f"SATIR {r_idx} SAAT OKUNAMADI: A={repr(a)} B={b} C={c}")
+            continue
         if not b or not c: continue
         if cur_date != target_date: continue
         kod_raw = norm(d) if d else ""; kod_clean = re.sub(r"[^A-Z0-9]", "", kod_raw); kod = None
