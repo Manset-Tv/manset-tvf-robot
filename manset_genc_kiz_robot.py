@@ -10,9 +10,10 @@ WP_COVER_ID = os.environ.get("WP_COVER_ID_GENC_KIZ", os.environ.get("WP_COVER_ID
 WP_CATEGORY_ID = os.environ.get("WP_CATEGORY_GENC_KIZ", "")
 EXCEL_PAGE_URL = os.environ.get("EXCEL_PAGE_URL", "https://istanbul.voleyboliltemsilciligi.com/DokumanSunum/TWHDpyBQcm9ncmFtxLE%3d")
 TARGET_DATE_STR = os.environ.get("TARGET_DATE", "")
-KIZ = [("GKSL","Genc Kiz Super Lig"),("YKSL","Yildiz Kiz Super Lig"),("KKSL","Kucuk Kiz Super Lig"),("MKSL","Midi Kiz Super Lig"),("GK1L","Genc Kiz 1. Lig"),("YK1L","Yildiz Kiz 1. Lig"),("KK1L","Kucuk Kiz 1. Lig"),("MK1L","Midi Kiz 1. Lig"),("GK2L","Genc Kiz 2. Lig"),("YK2L","Yildiz Kiz 2. Lig"),("KK2L","Kucuk Kiz 2. Lig"),("MK2L","Midi Kiz 2. Lig")]
+KIZ = [("GKSL","Genc Kiz Super Lig"),("YKSL","Yildiz Kiz Super Lig"),("KKSL","Kucuk Kiz Super Lig"),("MDKSL","Midi Kiz Super Lig"),("GK1L","Genc Kiz 1. Lig"),("YK1L","Yildiz Kiz 1. Lig"),("KK1L","Kucuk Kiz 1. Lig"),("MDK1L","Midi Kiz 1. Lig"),("GK2L","Genc Kiz 2. Lig"),("YK2L","Yildiz Kiz 2. Lig"),("KK2L","Kucuk Kiz 2. Lig"),("MDK2L","Midi Kiz 2. Lig")]
 CODE_TO_NAME = dict(KIZ)
-LONG = {"GENC KIZ SUPER":"GKSL","YILDIZ KIZ SUPER":"YKSL","KUCUK KIZ SUPER":"KKSL","MIDI KIZ SUPER":"MKSL","GENC KIZ 1":"GK1L","YILDIZ KIZ 1":"YK1L","KUCUK KIZ 1":"KK1L","MIDI KIZ 1":"MK1L","GENC KIZ 2":"GK2L","YILDIZ KIZ 2":"YK2L","KUCUK KIZ 2":"KK2L","MIDI KIZ 2":"MK2L"}
+LONG = {"GENC KIZ SUPER":"GKSL","YILDIZ KIZ SUPER":"YKSL","KUCUK KIZ SUPER":"KKSL","MIDI KIZ SUPER":"MDKSL","GENC KIZ 1":"GK1L","YILDIZ KIZ 1":"YK1L","KUCUK KIZ 1":"KK1L","MIDI KIZ 1":"MDK1L","GENC KIZ 2":"GK2L","YILDIZ KIZ 2":"YK2L","KUCUK KIZ 2":"KK2L","MIDI KIZ 2":"MDK2L"}
+ALIAS = {"MKSL":"MDKSL","MK1L":"MDK1L","MK2L":"MDK2L"}
 def norm(s):
     if s is None: return ""
     return re.sub(r"\s+"," ",str(s).strip().upper().replace("İ","I").replace("ı","I").replace("Ğ","G").replace("Ü","U").replace("Ş","S").replace("Ö","O").replace("Ç","C"))
@@ -130,9 +131,15 @@ def parse_one_workbook(xlsx_bytes, target_date):
         if cur_date != target_date: continue
         kod_raw = norm(d) if d else ""; kod_clean = re.sub(r"[^A-Z0-9]", "", kod_raw); kod = None
         if kod_clean in CODE_TO_NAME: kod = kod_clean
+        elif kod_clean in ALIAS: kod = ALIAS[kod_clean]
         else:
             for ln, cc in LONG.items():
                 if ln in kod_raw: kod = cc; break
+        if not kod and "GELISIM" in kod_raw:
+            if "GENC" in kod_raw: kod = "GK2L"
+            elif "YILDIZ" in kod_raw: kod = "YK2L"
+            elif "KUCUK" in kod_raw: kod = "KK2L"
+            elif "MIDI" in kod_raw: kod = "MDK2L"
         if not kod: continue
         grup = str(e).strip() if e else ""
         matches.append({"kod": kod, "kategori": CODE_TO_NAME[kod], "saat": saat_str, "ev": str(b).strip(), "dep": str(c).strip(), "salon": cur_salon or "", "grup": grup})
