@@ -44,17 +44,16 @@ def get_results(target):
         pg.goto(IL_URL, timeout=60000)
         pg.wait_for_timeout(5000)
         js = "els => els.map(e => [...e.querySelectorAll('td,th')].map(c => c.innerText.trim()))"
-        tables = pg.eval_on_selector_all("table", "els => els.map(e => e.outerHTML.slice(0,200))")
-        print("Tablo sayisi:", len(tables))
-        # Tum tablolardaki satirlari topla
         all_rows = pg.eval_on_selector_all("table tr", js)
         print("Satir sayisi:", len(all_rows))
+        print("ORNEK1:", all_rows[5])
+        print("ORNEK2:", all_rows[10])
+        print("ORNEK3:", all_rows[50])
         b.close()
     last = ""
     for cells in all_rows:
         if not cells or len(cells) < 11:
             continue
-        # Baslik satirini atla
         if "Ev Sahibi" in " ".join(cells):
             continue
         tarih = clean(cells[0])
@@ -71,7 +70,6 @@ def get_results(target):
             continue
         ev = clean(cells[5])
         a = clean(cells[6])
-        tire = clean(cells[7])
         bb = clean(cells[8])
         mis = clean(cells[9])
         st = clean(cells[10]) if len(cells) > 10 else ""
