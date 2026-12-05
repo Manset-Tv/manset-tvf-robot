@@ -46,33 +46,35 @@ def get_results(target):
         js = "els => els.map(e => [...e.querySelectorAll('td,th')].map(c => c.innerText.trim()))"
         all_rows = pg.eval_on_selector_all("table tr", js)
         print("Satir sayisi:", len(all_rows))
-        print("ORNEK1:", all_rows[5])
-        print("ORNEK2:", all_rows[10])
-        print("ORNEK3:", all_rows[50])
         b.close()
     last = ""
     for cells in all_rows:
-        if not cells or len(cells) < 11:
+        if not cells:
             continue
-        if "Ev Sahibi" in " ".join(cells):
+        joined = " ".join(cells)
+        # Tarih satiri: tek hucrede veya icinde tarih var
+        dm = re.search(r"\d{2}\.\d{2}\.\d{4}", joined)
+        if len(cells) < 11 and dm:
+            last = dm.group(0)
             continue
-        tarih = clean(cells[0])
-        m = re.match(r"^\d{2}\.\d{2}\.\d{4}$", tarih)
-        if m:
-            last = tarih
+        if len(cells) < 11:
+            continue
+        if "Ev Sahibi" in joined:
+            continue
         if last != target:
             continue
-        cins = clean(cells[3]).upper()
-        kume = clean(cells[4]).upper()
+        # Gercek sira: 0 Salon, 1 Saat, 2 Ev, 3 A, 4 B, 5 Misafir, 6 Setler, 8 C, 9 Kume
+        cins = clean(cells[8]).upper()
+        kume = clean(cells[9]).upper()
         if cins != "K":
             continue
         if kume != "2LK":
             continue
-        ev = clean(cells[5])
-        a = clean(cells[6])
-        bb = clean(cells[8])
-        mis = clean(cells[9])
-        st = clean(cells[10]) if len(cells) > 10 else ""
+        ev = clean(cells[2])
+        a = clean(cells[3])
+        bb = clean(cells[4])
+        mis = clean(cells[5])
+        st = clean(cells[6])
         if not re.match(r"^\d+$", a):
             continue
         if not re.match(r"^\d+$", bb):
@@ -131,6 +133,8 @@ def main():
         target = tr_today(ago)
         res = get_results(target)
         print(target, "Toplam:", len(res))
+        for m in res:
+            print(m["home"], m["score"], m["away"])
         if res:
             t, h = build(res, target)
             publish(t, h)
