@@ -43,41 +43,52 @@ def get_results(target):
         pg = b.new_page()
         pg.goto(IL_URL, timeout=60000)
         pg.wait_for_timeout(5000)
-        js = "els => els.map(e => [...e.querySelectorAll('td,th')].map(c => c.innerText.trim()))"
-        all_rows = pg.eval_on_selector_all("table tr", js)
-        print("Satir sayisi:", len(all_rows))
+        js = """
+        () => {
+          let cur = '';
+          let out = [];
+          let w = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
+          let n;
+          while (n = w.nextNode()) {
+            if (n.tagName === 'TR') {
+              let cells = [...n.querySelectorAll('td,th')].map(c => c.innerText.trim());
+              out.push([cur, cells]);
+            } else {
+              let t = (n.innerText || '').trim();
+              if (t.length < 40) {
+                let m = t.match(/\\d{2}\\.\\d{2}\\.\\d{4}/);
+                if (m) cur = m[0];
+              }
+            }
+          }
+          return out;
+        }
+        """
+        pairs = pg.evaluate(js)
+        print("Satir sayisi:", len(pairs))
         b.close()
-    last = ""
-    for cells in all_rows:
-        if not cells:
+    for last, cells in pairs:
+        if not cells or len(cells) < 11:
             continue
         joined = " ".join(cells)
-        # Tarih satiri: tek hucrede veya icinde tarih var
-        dm = re.search(r"\d{2}\.\d{2}\.\d{4}", joined)
-        if len(cells) < 11 and dm:
-            last = dm.group(0)
-            continue
-        if len(cells) < 11:
-            continue
         if "Ev Sahibi" in joined:
             continue
         if last != target:
             continue
-        # Gercek sira: 0 Salon, 1 Saat, 2 Ev, 3 A, 4 B, 5 Misafir, 6 Setler, 8 C, 9 Kume
         cins = clean(cells[8]).upper()
         kume = clean(cells[9]).upper()
         if cins != "K":
             continue
-        if kume != "2LK":
+        if not kume.startswith("2LK"):
             continue
         ev = clean(cells[2])
         a = clean(cells[3])
         bb = clean(cells[4])
         mis = clean(cells[5])
         st = clean(cells[6])
-        if not re.match(r"^\d+$", a):
+        if not re.match(r"^\\d+$", a):
             continue
-        if not re.match(r"^\d+$", bb):
+        if not re.match(r"^\\d+$", bb):
             continue
         if not ev or not mis:
             continue
