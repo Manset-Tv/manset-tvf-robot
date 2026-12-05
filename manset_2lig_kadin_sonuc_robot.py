@@ -25,15 +25,44 @@ def tr_today(ago):
     d = d - timedelta(days=ago)
     return d.strftime("%d.%m.%Y")
 
+def wp_get(path, params=None):
+    # 1. deneme: /wp-json/...
+    # 2. deneme: /?rest_route=/...
+    tries = []
+    tries.append(WP_URL + "/wp-json/" + path)
+    tries.append(WP_URL + "/?rest_route=/" + path)
+    for u in tries:
+        try:
+            r = requests.get(u, params=params, auth=(WP_USER, WP_PASS), timeout=30)
+            if r.status_code == 200 and r.text.strip().startswith("["):
+                return r.json()
+            if r.status_code == 200 and r.text.strip().startswith("{"):
+                return r.json()
+            print("WP GET olmadi:", r.status_code, u)
+        except Exception as e:
+            print("WP GET hata:", e)
+    return None
+
+def wp_post(path, data):
+    tries = []
+    tries.append(WP_URL + "/wp-json/" + path)
+    tries.append(WP_URL + "/?rest_route=/" + path)
+    for u in tries:
+        try:
+            r = requests.post(u, json=data, auth=(WP_USER, WP_PASS), timeout=30)
+            print("WP POST:", r.status_code, u)
+            if r.status_code in [200, 201]:
+                return r
+            print(r.text[:300])
+        except Exception as e:
+            print("WP POST hata:", e)
+    return None
+
 def get_cat_id():
-    try:
-        u = WP_URL + "/wp-json/wp/v2/categories"
-        r = requests.get(u, params={"slug": SLUG}, auth=(WP_USER, WP_PASS), timeout=30)
-        d = r.json()
-        if d:
-            return d[0]["id"]
-    except Exception as e:
-        print("Kat yok:", e)
+    d = wp_get("wp/v2/categories", {"slug": SLUG})
+    if d and isinstance(d, list) and len(d) > 0:
+        return d[0]["id"]
+    print("Kat bulunamadi, katsiz basacak.")
     return None
 
 def get_results(target):
@@ -54,7 +83,6 @@ def get_results(target):
         joined = " ".join(cells)
         if "Ev Sahibi" in joined:
             continue
-        # Tarih bu satirda varsa guncelle
         for c in cells:
             m = re.search(r"\d{2}\.\d{2}\.\d{4}", c)
             if m:
@@ -62,13 +90,11 @@ def get_results(target):
                 break
         if last != target:
             continue
-        # K ve 2LK bu satirda mi?
         ups = [clean(c).upper() for c in cells]
         if "K" not in ups:
             continue
         if "2LK" not in ups:
             continue
-        # Saati bul, ona kilitlen
         si = -1
         for i, c in enumerate(cells):
             if re.match(r"^\d{2}:\d{2}$", clean(c)):
@@ -76,7 +102,6 @@ def get_results(target):
                 break
         if si < 0:
             continue
-        # Saat + 1 = Ev, +2 = A, +3 = B veya tire, +4 = Misafir
         try:
             ev = clean(cells[si + 1])
             a = clean(cells[si + 2])
@@ -127,7 +152,7 @@ def build(results, today_str):
     return t, h
 
 def publish(title, html):
-    url = WP_URL + "/wp-json/wp/v2/posts"
+    print("WP_URL:", WP_URL)
     data = {}
     data["title"] = title
     data["content"] = html
@@ -140,9 +165,9 @@ def publish(title, html):
             data["featured_media"] = int(COVER_ID)
         except:
             pass
-    r = requests.post(url, json=data, auth=(WP_USER, WP_PASS), timeout=30)
-    print("WP:", r.status_code)
-    print(r.text[:500])
+    r = wp_post("wp/v2/posts", data)
+    if r is not None:
+        print("BASARILI:", r.status_code)
 
 def main():
     for ago in [0, 1]:
