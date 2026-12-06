@@ -43,18 +43,16 @@ def wp_post_post(data):
     return r
 
 def parse_row(cells):
-    # Kume'yi direkt bul: GK, YK, KK, MK ile baslayan hucre
     kume = ""
     ki = -1
     for i, c in enumerate(cells):
         v = clean(c).upper()
-        if re.match(r"^(GK|YK|KK|MK)", v):
+        if re.match(r"^(GK|YK|KK|MK|MD|MN)", v):
             kume = v
             ki = i
             break
     if not kume:
         return None
-    # Saat'i bul
     si = -1
     for i, c in enumerate(cells):
         if re.match(r"^\d{2}:\d{2}$", clean(c)):
@@ -62,8 +60,6 @@ def parse_row(cells):
             break
     if si < 0:
         return None
-    # Tablo 1: Saat + 1 = Ev
-    # Tablo 2: Saat + 1 = K/B, Ev Kume'den sonra
     ev = ""
     a = ""
     bb = ""
@@ -71,8 +67,7 @@ def parse_row(cells):
     st = ""
     try:
         cand = clean(cells[si + 1]) if len(cells) > si + 1 else ""
-        if cand and cand.upper() not in ["K", "E", "B", ""] and not re.match(r"^(GK|YK|KK|MK)", cand.upper()):
-            # Tablo 1
+        if cand and cand.upper() not in ["K", "E", "B", ""] and not re.match(r"^(GK|YK|KK|MK|MD|MN)", cand.upper()):
             ev = clean(cells[si + 1])
             a = clean(cells[si + 2])
             v = clean(cells[si + 3])
@@ -85,9 +80,7 @@ def parse_row(cells):
                 mis = clean(cells[si + 5])
                 st = clean(cells[si + 6]) if len(cells) > si + 6 else ""
         else:
-            # Tablo 2: Ev Kume'den sonra
             j = ki + 1
-            # Bos hucreleri atla
             while j < len(cells) and clean(cells[j]) == "":
                 j += 1
             ev = clean(cells[j]) if j < len(cells) else ""
