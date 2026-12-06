@@ -12,7 +12,6 @@ CV = os.environ.get("WP_COVER_ID_ERKEK", "")
 TD = os.environ.get("TARGET_DATE", "")
 IL = "https://istanbul.voleyboliltemsilciligi.com/"
 SL = "altyapi-maclari"
-KUMELER = ["GE", "YE", "KE", "ME", "MD", "MN"]
 def clean(t):
     t = t or ""
     t = re.sub(r"\s+", " ", t)
@@ -21,13 +20,19 @@ def is_kume(v):
     v = clean(v).upper()
     if not v:
         return False
-    if len(v) > 12:
+    if len(v) > 20:
         return False
-    p = v.split()[0]
-    if p in KUMELER:
+    words = v.split()
+    p = words[0]
+    if p in ["GE", "YE", "KE", "ME", "MD", "MN"]:
         return True
     if len(p) <= 6 and re.match(r"^(GE|YE|KE|ME|MD|MN)[0-9A-Z]*$", p):
         return True
+    if p in ["GSL", "YSL", "KSL", "GESL", "YESL", "KESL", "MDESL", "MDE1L", "GE1L", "YE1L", "KE1L"]:
+        return True
+    for w in words:
+        if w in ["GENC", "GENÇ", "YILDIZ", "KUCUK", "KÜÇÜK", "MIDI", "MİDİ", "MINI", "MİNİ"]:
+            return True
     return False
 def today():
     if TD:
@@ -52,7 +57,7 @@ def dopost(data):
     r = requests.post(u, json=data, auth=a, timeout=30)
     print("WP POST:", r.status_code)
     return r
-def parse_fix(cells):
+def parse_fix(cells, cur):
     kume = ""
     ki = -1
     for i, c in enumerate(cells):
@@ -61,6 +66,8 @@ def parse_fix(cells):
             kume = v
             ki = i
             break
+    if not kume:
+        kume = cur
     if not kume:
         return None
     si = -1
@@ -84,6 +91,8 @@ def parse_fix(cells):
             mis = clean(cells[si + 2])
             salon = clean(cells[si + 3])
         else:
+            if ki < 0:
+                return None
             j = ki + 1
             while j < len(cells) and clean(cells[j]) == "":
                 j += 1
@@ -117,10 +126,27 @@ def getres(target):
         print("Satir:", len(rows))
         b.close()
     last = ""
+    cur = ""
     for cells in rows:
         if not cells:
             continue
         if "Ev Sahibi" in " ".join(cells):
+            continue
+        has_time = False
+        for c in cells:
+            if re.match(r"^\d{2}:\d{2}$", clean(c)):
+                has_time = True
+                break
+        if not has_time:
+            for c in cells:
+                if is_kume(c):
+                    cur = clean(c).upper()
+                    break
+            for c in cells:
+                m = re.search(r"\d{2}\.\d{2}\.\d{4}", c)
+                if m:
+                    last = m.group(0)
+                    break
             continue
         for c in cells:
             m = re.search(r"\d{2}\.\d{2}\.\d{4}", c)
@@ -129,7 +155,7 @@ def getres(target):
                 break
         if last != target:
             continue
-        r = parse_fix(cells)
+        r = parse_fix(cells, cur)
         if r:
             out.append(r)
     return out
