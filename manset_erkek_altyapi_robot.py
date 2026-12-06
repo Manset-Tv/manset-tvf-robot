@@ -1,185 +1,171 @@
-"""Manset TV - Erkekler Gunluk Robotu - SIFIRDAN TEMIZ"""
-import os, re, io, pathlib, datetime, requests, base64
+import os
+import re
+import requests
+from datetime import datetime
+from datetime import timedelta
 from zoneinfo import ZoneInfo
-import openpyxl
-TR = ZoneInfo("Europe/Istanbul")
-WP_URL = os.environ.get("WP_URL", "https://mansett-tv.com.tr").rstrip("/")
-WP_USER = os.environ.get("WP_USER", "")
-WP_APP_PASSWORD = os.environ.get("WP_APP_PASSWORD", "")
-WP_COVER_ID = os.environ.get("WP_COVER_ID_ERKEK", os.environ.get("WP_COVER_ID", "146"))
-WP_CATEGORY_ID = os.environ.get("WP_CATEGORY_ERKEK", "")
-EXCEL_PAGE_URL = os.environ.get("EXCEL_PAGE_URL", "https://istanbul.voleyboliltemsilciligi.com/DokumanSunum/TWHDpyBQcm9ncmFtxLE%3d")
-TARGET_DATE_STR = os.environ.get("TARGET_DATE", "")
-ERKEK = [("GESL","Genc Erkek Super Lig"),("YESL","Yildiz Erkek Super Lig"),("KESL","Kucuk Erkek Super Lig"),("MESL","Midi Erkek Super Lig"),("GE1L","Genc Erkek 1. Lig"),("YE1L","Yildiz Erkek 1. Lig"),("KE1L","Kucuk Erkek 1. Lig"),("ME1L","Midi Erkek 1. Lig"),("GE2L","Genc Erkek 2. Lig"),("YE2L","Yildiz Erkek 2. Lig"),("KE2L","Kucuk Erkek 2. Lig"),("ME2L","Midi Erkek 2. Lig")]
-CODE_TO_NAME = dict(ERKEK)
-LONG = {"GENC ERKEK SUPER":"GESL","YILDIZ ERKEK SUPER":"YESL","KUCUK ERKEK SUPER":"KESL","MIDI ERKEK SUPER":"MESL","GENC ERKEK 1":"GE1L","YILDIZ ERKEK 1":"YE1L","KUCUK ERKEK 1":"KE1L","MIDI ERKEK 1":"ME1L","GENC ERKEK 2":"GE2L","YILDIZ ERKEK 2":"YE2L","KUCUK ERKEK 2":"KE2L","MIDI ERKEK 2":"ME2L", "GENC ERKEK":"GESL", "YILDIZ ERKEK":"YESL", "KUCUK ERKEK":"KESL", "MIDI ERKEK":"MESL"}
-def norm(s):
-    if s is None: return ""
-    return re.sub(r"\s+"," ",str(s).strip().upper().replace("İ","I").replace("ı","I").replace("Ğ","G").replace("Ü","U").replace("Ş","S").replace("Ö","O").replace("Ç","C"))
-def parse_turkish_date(text):
-    if not text: return None
-    m = re.search(r"(\d{1,2})\s+([A-Za-zÇçĞğİıÖöŞşÜü]+)\s+(\d{4})", str(text))
-    if not m: return None
-    gun, ay, yil = int(m.group(1)), m.group(2).upper().replace("İ","I").replace("ı","I").replace("Ğ","G").replace("Ü","U").replace("Ş","S").replace("Ö","O").replace("Ç","C"), int(m.group(3))
-    mp = {"OCAK":1,"SUBAT":2,"MART":3,"NISAN":4,"MAYIS":5,"HAZIRAN":6,"TEMMUZ":7,"AGUSTOS":8,"EYLUL":9,"EKIM":10,"KASIM":11,"ARALIK":12}
-    if ay not in mp: return None
-    return datetime.date(yil, mp[ay], gun)
-def download_excel():
-    from playwright.sync_api import sync_playwright
-    print("Playwright aciliyor...")
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True)
-        ctx = browser.new_context(accept_downloads=True, user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36")
-        page = ctx.new_page()
-        print(f"Site aciliyor: {EXCEL_PAGE_URL}")
-        page.goto(EXCEL_PAGE_URL, timeout=60000)
-        page.wait_for_timeout(3000)
-        info = page.evaluate("""() => {
-            const lists = Array.from(document.querySelectorAll('.dokuman-list, .dokuman-box'));
-            // En yeni HAFTA karti: 14 HAFTA, 15 HAFTA... hangisi en ustteyse o
-            const matches = lists.filter(l => /\b\d{1,2}\s*HAFTA\b/i.test(l.textContent||''));
-            if (!matches.length) return null;
-            const lst = matches[0];
-            const m = (lst.textContent||'').match(/\b\d{1,2}\s*HAFTA\b/i);
-            const gv = (sel) => { const el = lst.querySelector(sel); return el ? el.value : ''; };
-            return { hafta: m ? m[0] : '', dosyaadi: gv('input[id*="hfDosyaadi"]'), dosyayolu: gv('input[id*="hfDosyayolu"]') };
-        }""")
-        print(f"DOSYA BILGISI: {info} - secilen hafta karti")
-        data = None
-        if info and info.get('dosyaadi'):
-            yol = (info.get('dosyayolu') or '/Uploads/Documents/Excel/').strip()
-            if not yol.endswith('/'): yol += '/'
-            url = "https://istanbul.voleyboliltemsilciligi.com" + yol + info['dosyaadi']
-            print(f"DIREKT URL: {url}")
-            try:
-                resp = page.request.get(url, timeout=60000)
-                body = resp.body()
-                print(f"Playwright direkt: status={resp.status} boyut={len(body)}")
-                if len(body) > 100 and body[:2] == b"PK": data = body
-            except Exception as e:
-                print(f"Playwright direkt olmadi: {e}")
-            if data is None:
-                try:
-                    r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
-                    print(f"Requests direkt: status={r.status_code} boyut={len(r.content)}")
-                    if len(r.content) > 100 and r.content[:2] == b"PK": data = r.content
-                except Exception as e:
-                    print(f"Requests direkt olmadi: {e}")
-        if data is None:
-            try:
-                print("Yedek: ImageButton tiklaniyor...")
-                btn = page.locator('.dokuman-list input[type="image"]').first.first
-                with page.expect_download(timeout=30000) as dl_info:
-                    btn.click(timeout=10000)
-                dl = dl_info.value
-                b = pathlib.Path(dl.path()).read_bytes()
-                print(f"DOWNLOAD: {dl.suggested_filename} boyut={len(b)}")
-                if len(b) > 100 and b[:2] == b"PK": data = b
-            except Exception as e:
-                print(f"ImageButton olmadi: {e}")
-        browser.close()
-        if data is None:
-            raise RuntimeError(f"Excel alinamadi. DOSYA BILGISI={info}")
-        print(f"EXCEL ALINDI boyut={len(data)}")
-        return data
-def parse_boys_for_date(xlsx_bytes, target_date):
-    wb = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True)
-    ws = None
-    for name in wb.sheetnames:
-        if "HAFTA" in norm(name):
-            ws = wb[name]; break
-    if ws is None: raise RuntimeError(f"HAFTA sayfasi bulunamadi. Sayfalar: {wb.sheetnames}")
-    print(f"Kullanilan sayfa: {ws.title}")
-    matches, cur_date, cur_salon = [], None, None
-    for row in ws.iter_rows(values_only=True):
-        a = row[0] if len(row)>0 else None; b = row[1] if len(row)>1 else None; c = row[2] if len(row)>2 else None; d = row[3] if len(row)>3 else None; e = row[4] if len(row)>4 else None; f = row[5] if len(row)>5 else None
-        if b and isinstance(b, str) and re.search(r"\d{1,2}\s+\w+\s+\d{4}", b):
-            parsed = parse_turkish_date(b)
-            if parsed:
-                cur_date = parsed
-                if f and isinstance(f, str) and len(str(f).strip())>3: cur_salon = str(f).strip()
-                continue
-        if b is None or str(b).strip()=="":
-            if f and isinstance(f, str) and len(str(f).strip())>3 and cur_date is not None: cur_salon = str(f).strip()
-            continue
-        saat_str = ""
-        if a is not None:
-            if hasattr(a, "strftime"): saat_str = a.strftime("%H:%M")
-            else:
-                m = re.search(r"(\d{1,2}:\d{2})", str(a))
-                if m: saat_str = m.group(1)
-        if not saat_str: continue
-        if not b or not c: continue
-        if cur_date != target_date: continue
-        kod_raw = norm(d) if d else ""; kod_clean = re.sub(r"[^A-Z0-9]", "", kod_raw); kod = None
-        if kod_clean in CODE_TO_NAME: kod = kod_clean
+from playwright.sync_api import sync_playwright
+U = os.environ.get("WP_URL", "").rstrip("/")
+WU = os.environ.get("WP_USER", "")
+WP = os.environ.get("WP_APP_PASSWORD", "")
+CV = os.environ.get("WP_COVER_ID_ERKEK", "")
+TD = os.environ.get("TARGET_DATE", "")
+IL = "https://istanbul.voleyboliltemsilciligi.com/"
+SL = "altyapi-maclari"
+PAT = r"^(GE|YE|KE|ME|MD|MN)"
+def clean(t):
+    t = t or ""
+    t = re.sub(r"\s+", " ", t)
+    return t.strip()
+def today():
+    if TD:
+        return TD.strip()
+    tz = ZoneInfo("Europe/Istanbul")
+    d = datetime.now(tz)
+    return d.strftime("%d.%m.%Y")
+def getcat():
+    u = U + "/?rest_route=/wp/v2/categories"
+    u = u + "&slug=" + SL
+    try:
+        r = requests.get(u, auth=(WU, WP), timeout=30)
+        d = r.json()
+        if isinstance(d, list) and len(d) > 0:
+            return d[0]["id"]
+    except Exception as e:
+        print("Kat hata:", e)
+    return None
+def dopost(data):
+    u = U + "/?rest_route=/wp/v2/posts"
+    a = (WU, WP)
+    r = requests.post(u, json=data, auth=a, timeout=30)
+    print("WP POST:", r.status_code)
+    return r
+def parse_fix(cells):
+    kume = ""
+    ki = -1
+    for i, c in enumerate(cells):
+        v = clean(c).upper()
+        if re.match(PAT, v):
+            kume = v
+            ki = i
+            break
+    if not kume:
+        return None
+    si = -1
+    saat = ""
+    for i, c in enumerate(cells):
+        if re.match(r"^\d{2}:\d{2}$", clean(c)):
+            si = i
+            saat = clean(c)
+            break
+    if si < 0:
+        return None
+    ev = ""
+    mis = ""
+    salon = ""
+    try:
+        cand = clean(cells[si + 1])
+        bad = cand.upper() in ["K", "E", "B", ""]
+        isk = bool(re.match(PAT, cand.upper()))
+        if cand and not bad and not isk:
+            ev = clean(cells[si + 1])
+            mis = clean(cells[si + 2])
+            salon = clean(cells[si + 3])
         else:
-            for ln, cc in LONG.items():
-                if ln in kod_raw: kod = cc; break
-        if not kod: continue
-        grup = str(e).strip() if e else ""
-        matches.append({"kod": kod, "kategori": CODE_TO_NAME[kod], "saat": saat_str, "ev": str(b).strip(), "dep": str(c).strip(), "salon": cur_salon or "", "grup": grup})
-    return matches
-def build_html(target_date, matches):
-    gun_adlari = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"]
-    tarih_tr = f"{target_date.day:02d}.{target_date.month:02d}.{target_date.year} {gun_adlari[target_date.weekday()]}"
-    grouped = {}
-    for m in matches: grouped.setdefault(m["kod"], []).append(m)
-    html = [f"<p><strong>{tarih_tr} - Altyapi Erkekler Gunun Maclari</strong></p>"]
-    for kod, _ in ERKEK:
-        if kod not in grouped: continue
-        html.append(f"<h2>{CODE_TO_NAME[kod]}</h2>")
-        lst = sorted(grouped[kod], key=lambda x: (x["salon"], x["saat"])); cur = None
-        for m in lst:
-            if m["salon"] != cur:
-                if cur is not None: html.append("</ul>")
-                cur = m["salon"]; html.append(f"<h3>{cur}</h3>"); html.append("<ul>")
-            gt = f" - {m['grup']} Grubu" if m["grup"] else ""
-            html.append(f"<li><strong>{m['saat']}</strong> - {m['ev']} vs {m['dep']}{gt}</li>")
-        html.append("</ul>")
-    html.append("<p><em>Kaynak: Istanbul Voleybol Il Temsilciligi Haftalik Mac Programi</em></p>")
-    return "\n".join(html), tarih_tr
-def publish_to_wp(title, html, target_date):
-    if not WP_USER or not WP_APP_PASSWORD:
-        print("WP bilgileri yok, basilmadi:", title); print(html[:2000]); return None
-    dt = datetime.datetime.combine(target_date, datetime.time(9,0), tzinfo=TR)
-    payload = {"title": title, "content": html, "status": "future", "date": dt.strftime("%Y-%m-%dT%H:%M:%S"), "date_gmt": dt.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")}
-    if WP_COVER_ID:
-        try: payload["featured_media"] = int(WP_COVER_ID)
-        except: pass
-    if WP_CATEGORY_ID:
-        try: payload["categories"] = [int(WP_CATEGORY_ID)]
-        except: pass
-    auth = base64.b64encode(f"{WP_USER}:{WP_APP_PASSWORD}".encode()).decode()
-    headers = {"Authorization": f"Basic {auth}", "Content-Type": "application/json"}
-    # Kalici Baglantilar Duz oldugu icin /wp-json/ IIS'de 404 veriyor, rest_route kullan
-    base = WP_URL.split("/wp-json")[0].rstrip("/")
-    endpoints = [f"{base}/?rest_route=/wp/v2/posts", f"{base}/index.php?rest_route=/wp/v2/posts", f"{base}/wp-json/wp/v2/posts"]
-    r = None
-    for ep in endpoints:
-        print(f"WP deneniyor: {ep}")
-        try:
-            r = requests.post(ep, json=payload, headers=headers, timeout=30)
-            print(f"WP cevap: {ep} -> {r.status_code}")
-            if r.status_code in (200, 201):
+            j = ki + 1
+            while j < len(cells) and clean(cells[j]) == "":
+                j += 1
+            ev = clean(cells[j])
+            j += 1
+            while j < len(cells) and clean(cells[j]) == "":
+                j += 1
+            mis = clean(cells[j])
+            j += 1
+            while j < len(cells) and clean(cells[j]) == "":
+                j += 1
+            salon = clean(cells[j])
+    except:
+        return None
+    if not ev or not mis:
+        return None
+    if ev in ["Ev Sahibi", "Deplasman"]:
+        return None
+    return {"kume": kume, "saat": saat, "home": ev, "away": mis, "salon": salon}
+def getres(target):
+    out = []
+    with sync_playwright() as p:
+        b = p.chromium.launch(headless=True)
+        pg = b.new_page()
+        pg.goto(IL, timeout=60000)
+        pg.wait_for_timeout(5000)
+        js = "els=>els.map(e=>"
+        js += "[...e.querySelectorAll('td,th')]"
+        js += ".map(c=>c.innerText.trim()))"
+        rows = pg.eval_on_selector_all("table tr", js)
+        print("Satir:", len(rows))
+        b.close()
+    last = ""
+    for cells in rows:
+        if not cells:
+            continue
+        if "Ev Sahibi" in " ".join(cells):
+            continue
+        for c in cells:
+            m = re.search(r"\d{2}\.\d{2}\.\d{4}", c)
+            if m:
+                last = m.group(0)
                 break
-        except Exception as e:
-            print(f"WP endpoint hatasi {ep}: {e}")
-    print(f"WP cevap: {r.status_code}")
-    if r.status_code not in (200,201):
-        print(r.text[:2000]); raise RuntimeError(f"WP'ye basilamadi: {r.status_code}")
-    data = r.json(); print(f"Yayinlandi: {data.get('link')} id={data.get('id')}"); return data
+        if last != target:
+            continue
+        r = parse_fix(cells)
+        if r:
+            out.append(r)
+    return out
+def build(res, ts):
+    t = "Altyapi Erkek - " + ts + " Mac Programi"
+    h = "<h2>" + ts + "</h2>"
+    h += "<p>Bugun oynanacak altyapi erkek maclari:</p>"
+    g = {}
+    for m in res:
+        k = m["kume"]
+        if k not in g:
+            g[k] = []
+        g[k].append(m)
+    for k in sorted(g.keys()):
+        h += "<h3>" + k + "</h3><ul>"
+        for m in g[k]:
+            h += "<li>" + m["saat"] + " - <b>"
+            h += m["home"] + "</b> vs <b>" + m["away"]
+            h += "</b>"
+            if m["salon"]:
+                h += " - " + m["salon"]
+            h += "</li>"
+        h += "</ul>"
+    h += "<p><i>Kaynak: Il Temsilciligi</i></p>"
+    return t, h
+def publish(title, html):
+    data = {"title": title, "content": html, "status": "publish"}
+    cid = getcat()
+    if cid:
+        data["categories"] = [cid]
+    if CV:
+        try:
+            data["featured_media"] = int(CV)
+        except:
+            pass
+    r = dopost(data)
+    if r is not None and r.status_code in [200, 201]:
+        print("BASARILI")
 def main():
-    if TARGET_DATE_STR:
-        dd, mm, yy = TARGET_DATE_STR.split("."); target = datetime.date(int(yy), int(mm), int(dd))
-    else: target = datetime.datetime.now(TR).date()
-    print(f"Hedef gun: {target}")
-    xlsx = download_excel()
-    matches = parse_boys_for_date(xlsx, target)
-    print(f"Bulunan erkek maci: {len(matches)}")
-    if not matches:
-        print("Bugun erkek kategorilerinde mac yok, haber basilmedi."); return
-    html, tarih_tr = build_html(target, matches)
-    publish_to_wp(f"{tarih_tr} - Altyapi Erkekler Gunun Maclari", html, target)
+    target = today()
+    res = getres(target)
+    print(target, len(res))
+    for m in res:
+        print(m["kume"], m["saat"], m["home"], m["away"])
+    if res:
+        t, h = build(res, target)
+        publish(t, h)
+        return
+    print("Mac yok, atilmadi.")
 if __name__ == "__main__":
     main()
