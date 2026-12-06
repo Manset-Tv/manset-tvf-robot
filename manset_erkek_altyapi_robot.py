@@ -12,7 +12,7 @@ CV = os.environ.get("WP_COVER_ID_ERKEK", "")
 TD = os.environ.get("TARGET_DATE", "")
 IL = "https://istanbul.voleyboliltemsilciligi.com/"
 SL = "altyapi-maclari"
-PAT = r"^(GE|YE|KE|ME|MD|MN)"
+PAT = r"^(GE|YE|KE|ME|MD|MN)[0-9A-Z]*$"
 def clean(t):
     t = t or ""
     t = re.sub(r"\s+", " ", t)
@@ -45,7 +45,7 @@ def parse_fix(cells):
     ki = -1
     for i, c in enumerate(cells):
         v = clean(c).upper()
-        if re.match(PAT, v):
+        if len(v) <= 6 and re.match(PAT, v):
             kume = v
             ki = i
             break
@@ -66,7 +66,7 @@ def parse_fix(cells):
     try:
         cand = clean(cells[si + 1])
         bad = cand.upper() in ["K", "E", "B", ""]
-        isk = bool(re.match(PAT, cand.upper()))
+        isk = len(cand) <= 6 and bool(re.match(PAT, cand.upper()))
         if cand and not bad and not isk:
             ev = clean(cells[si + 1])
             mis = clean(cells[si + 2])
