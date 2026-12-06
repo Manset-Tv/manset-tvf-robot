@@ -12,27 +12,24 @@ CV = os.environ.get("WP_COVER_ID_ERKEK", "")
 TD = os.environ.get("TARGET_DATE", "")
 IL = "https://istanbul.voleyboliltemsilciligi.com/"
 SL = "altyapi-maclari"
+KUMELIST = ["GESL", "YESL", "KESL", "MDESL", "GE1L", "YE1L", "KE1L", "MDE1L", "GE2L", "YE2L", "KE2L", "MDE2L", "GE", "YE", "KE", "ME", "MD", "MN", "GENC ERKEK", "GENÇ ERKEK", "YILDIZ ERKEK", "KUCUK ERKEK", "KÜÇÜK ERKEK", "MIDI ERKEK", "MİDİ ERKEK"]
 def clean(t):
     t = t or ""
     t = re.sub(r"\s+", " ", t)
     return t.strip()
 def is_kume(v):
     v = clean(v).upper()
-    if not v:
-        return False
-    if len(v) > 20:
-        return False
-    words = v.split()
-    p = words[0]
-    if p in ["GE", "YE", "KE", "ME", "MD", "MN"]:
+    v = v.replace(".", "")
+    v = v.replace("1LIG", "1L")
+    v = v.replace("2LIG", "2L")
+    v = v.replace("1 L", "1L")
+    v = v.replace("2 L", "2L")
+    v = v.replace("SUPER LIG", "SL")
+    v = v.replace("SÜPER LİG", "SL")
+    if v in KUMELIST:
         return True
-    if len(p) <= 6 and re.match(r"^(GE|YE|KE|ME|MD|MN)[0-9A-Z]*$", p):
+    if re.match(r"^(GESL|YESL|KESL|MDESL|GE1L|YE1L|KE1L|MDE1L|GE2L|YE2L|KE2L|MDE2L)$", v):
         return True
-    if p in ["GSL", "YSL", "KSL", "GESL", "YESL", "KESL", "MDESL", "MDE1L", "GE1L", "YE1L", "KE1L"]:
-        return True
-    for w in words:
-        if w in ["GENC", "GENÇ", "YILDIZ", "KUCUK", "KÜÇÜK", "MIDI", "MİDİ", "MINI", "MİNİ"]:
-            return True
     return False
 def today():
     if TD:
