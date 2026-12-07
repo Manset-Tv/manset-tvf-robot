@@ -27,5 +27,5 @@ jobs:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
-          WP_COVER_ID_KIZ_SONUC: ${{ secrets.WP_COVER_ID_KIZ_SONUC }}
+          WP_COVER_ID_KIZ: ${{ secrets.WP_COVER_ID_KIZ }}
         run: python manset_kiz_altyapi_sonuc_robot.py
