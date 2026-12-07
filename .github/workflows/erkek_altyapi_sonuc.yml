@@ -1,29 +1,25 @@
-name: Altyapı Erkek Sonuç
-
+name: Altyapi Erkek Sonuc
 on:
   schedule:
     - cron: '0 20 * * *'
   workflow_dispatch:
-
 jobs:
   run:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - name: Python kur
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-
       - name: Paketleri kur
         run: |
           pip install requests playwright
           playwright install chromium --with-deps
-
-      - name: Altyapı Erkek Sonuçları Bas
+      - name: Altyapi Erkek Sonuclari Bas
         env:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          WP_COVER_ID_ERKEK: ${{ secrets.WP_COVER_ID_ERKEK }}
         run: python manset_erkek_altyapi_sonuc_robot.py
