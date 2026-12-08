@@ -22,4 +22,4 @@ jobs:
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           WP_COVER_ID_ERKEK: ${{ secrets.WP_COVER_ID_ERKEK }}
-        run: python manset_erkek_altyapi_sonuc_robot.py
+        run: python manset_erkek_altyapi_sonuc_robot.py`
