@@ -17,7 +17,7 @@ def clean(t):
     return t.strip()
 def is_erkek(v):
     v = clean(v).upper().replace(".", "")
-    if re.match(r"^(GE|YE|KE|MDE|MD)(SL|1L|2L)?$", v):
+    if re.match(r"^(GE|YE|KE|ME|MD)(SL|1L|2L)?$", v):
         return True
     return False
 def today():
@@ -29,4 +29,20 @@ def today():
 def getcat():
     u = U + "/?rest_route=/wp/v2/categories&slug=" + SL
     try:
-        r = requests.get(u,
+        r = requests.get(u, auth=(WU, WP), timeout=30)
+        d = r.json()
+        if isinstance(d, list) and len(d) > 0:
+            return d[0]["id"]
+    except Exception as e:
+        print("Kat hata:", e)
+    return None
+def dopost(data):
+    u = U + "/?rest_route=/wp/v2/posts"
+    r = requests.post(u, json=data, auth=(WU, WP), timeout=30)
+    print("WP POST:", r.status_code)
+    return r
+def getres(target):
+    out = []
+    with sync_playwright() as p:
+        b = p.chromium.launch(headless=True)
+        pg = b.new_page
