@@ -48,12 +48,16 @@ def getres(target):
         pg = b.new_page()
         pg.goto(IL, timeout=60000)
         pg.wait_for_timeout(6000)
-        print("Sayfa URL:", pg.url)
-        print("Sayfa Baslik:", pg.title())
-        # 1. YOL: Tabloyu dene
         rows = pg.query_selector_all("table tr")
         print("Tablo satir sayisi:", len(rows))
         cur_date = ""
+        say_tarih = 0
+        say_skorlu = 0
+        say_erkek = 0
+        # İlk 5 satırı yazdır, sütun yerlerini görelim
+        for idx, row in enumerate(rows[:8]):
+            cells = [clean(c.inner_text()) for c in row.query_selector_all("td")]
+            print(f"ORNEK {idx}: {cells}")
         for row in rows:
             cells = [clean(c.inner_text()) for c in row.query_selector_all("td")]
             if len(cells) < 7:
@@ -63,6 +67,7 @@ def getres(target):
                 cur_date = dm.group(1)
             if cur_date != target:
                 continue
+            say_tarih += 1
             takim1 = cells[3]
             skor1 = cells[4]
             skor2 = cells[5]
@@ -73,26 +78,12 @@ def getres(target):
                 continue
             if not skor1.isdigit() or not skor2.isdigit():
                 continue
+            say_skorlu += 1
             if cinsiyet.upper() != "E":
                 continue
+            say_erkek += 1
             out.append({"tarih": cur_date, "lig": lig, "takim1": takim1, "takim2": takim2, "skor": f"{skor1}-{skor2}"})
-        # 2. YOL: Tablo yoksa yazidan oku
-        if not rows:
-            print("Tablo bulunamadi, yazidan okunuyor...")
-            txt = pg.inner_text("body")
-            print("Yazi uzunlugu:", len(txt))
-            print("Yazi baslangici:", txt[:500])
-            lines = [clean(x) for x in txt.split("\n")]
-            cur_date2 = ""
-            i = 0
-            while i < len(lines):
-                line = lines[i]
-                dm = re.search(r"(\d{2}\.\d{2}\.\d{4})", line)
-                if dm and len(line) < 40:
-                    cur_date2 = dm.group(1)
-                # Tablo yazida alt alta gelir: Takim1, Skor1, Skor2, Takim2, ..., E, Lig
-                # Bu yüzden bir sonraki satirlara bakarak eslestiriyoruz
-                i += 1
+        print(f"DEBUG tarih eslesen: {say_tarih}, skorlu: {say_skorlu}, erkek: {say_erkek}")
         b.close()
     return out
 
