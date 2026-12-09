@@ -48,19 +48,33 @@ def getres(target):
         pg = b.new_page()
         pg.goto(IL, timeout=60000)
         pg.wait_for_timeout(6000)
-        rows = pg.query_selector_all("table tr")
-        print("Tablo satir sayisi:", len(rows))
+        tables = pg.query_selector_all("table")
+        print("Sayfadaki tablo sayisi:", len(tables))
+        # Doğru tabloyu bul: başlığında Salon ve Saat yazan
+        mac_table = None
+        for ti, tb in enumerate(tables):
+            head = clean(tb.inner_text()[:500]).upper()
+            print(f"Tablo {ti} baslik: {head[:120]}")
+            if "SALON" in head and "SAAT" in head:
+                mac_table = tb
+                print(f"Mac tablosu bulundu: Tablo {ti}")
+                break
+        if not mac_table:
+            print("Mac tablosu bulunamadi!")
+            b.close()
+            return out
+        rows = mac_table.query_selector_all("tr")
+        print("Mac tablosu satir sayisi:", len(rows))
         cur_date = ""
         say_tarih = 0
         say_skorlu = 0
         say_erkek = 0
-        # İlk 5 satırı yazdır, sütun yerlerini görelim
-        for idx, row in enumerate(rows[:8]):
+        for idx, row in enumerate(rows[:5]):
             cells = [clean(c.inner_text()) for c in row.query_selector_all("td")]
             print(f"ORNEK {idx}: {cells}")
         for row in rows:
             cells = [clean(c.inner_text()) for c in row.query_selector_all("td")]
-            if len(cells) < 7:
+            if len(cells) < 10:
                 continue
             dm = re.search(r"(\d{2}\.\d{2}\.\d{4})", cells[0])
             if dm:
