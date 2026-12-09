@@ -11,7 +11,6 @@ WP = os.environ.get("WP_APP_PASSWORD", "")
 CV = os.environ.get("WP_COVER_ID_ERKEK", "")
 TD = os.environ.get("TARGET_DATE", "")
 IL = "https://istanbul.voleyboliltemsilciligi.com/"
-SL = "altyapi-maclari"
 
 def clean(t):
     t = t or ""
@@ -26,7 +25,7 @@ def today():
     return d.strftime("%d.%m.%Y")
 
 def getcat():
-    u = U + "/?rest_route=/wp/v2/categories&slug=" + SL
+    u = U + "/?rest_route=/wp/v2/categories&slug=altyapi-maclari"
     try:
         r = requests.get(u, auth=(WU, WP), timeout=30)
         d = r.json()
@@ -47,11 +46,11 @@ def getres(target):
     with sync_playwright() as p:
         b = p.chromium.launch(headless=True)
         pg = b.new_page()
-        try:
-            pg.goto(IL + SL, timeout=60000)
-        except:
-            pg.goto(IL, timeout=60000)
-        pg.wait_for_timeout(4000)
+        pg.goto(IL, timeout=60000)
+        pg.wait_for_timeout(6000)
+        print("Sayfa URL:", pg.url)
+        print("Sayfa Baslik:", pg.title())
+        # 1. YOL: Tabloyu dene
         rows = pg.query_selector_all("table tr")
         print("Tablo satir sayisi:", len(rows))
         cur_date = ""
@@ -59,8 +58,6 @@ def getres(target):
             cells = [clean(c.inner_text()) for c in row.query_selector_all("td")]
             if len(cells) < 7:
                 continue
-            # Kolonlar: 0=Tarih 1=Salon 2=Saat 3=Takim1 4=Skor1 5=Skor2 6=Takim2 7=Setler 8=Sure 9=Cinsiyet 10=Lig
-            # Tarih bos ise bir ust satirin tarihini kullan
             dm = re.search(r"(\d{2}\.\d{2}\.\d{4})", cells[0])
             if dm:
                 cur_date = dm.group(1)
@@ -76,10 +73,26 @@ def getres(target):
                 continue
             if not skor1.isdigit() or not skor2.isdigit():
                 continue
-            # Sadece Erkek: Cinsiyet E olanlar
             if cinsiyet.upper() != "E":
                 continue
             out.append({"tarih": cur_date, "lig": lig, "takim1": takim1, "takim2": takim2, "skor": f"{skor1}-{skor2}"})
+        # 2. YOL: Tablo yoksa yazidan oku
+        if not rows:
+            print("Tablo bulunamadi, yazidan okunuyor...")
+            txt = pg.inner_text("body")
+            print("Yazi uzunlugu:", len(txt))
+            print("Yazi baslangici:", txt[:500])
+            lines = [clean(x) for x in txt.split("\n")]
+            cur_date2 = ""
+            i = 0
+            while i < len(lines):
+                line = lines[i]
+                dm = re.search(r"(\d{2}\.\d{2}\.\d{4})", line)
+                if dm and len(line) < 40:
+                    cur_date2 = dm.group(1)
+                # Tablo yazida alt alta gelir: Takim1, Skor1, Skor2, Takim2, ..., E, Lig
+                # Bu yüzden bir sonraki satirlara bakarak eslestiriyoruz
+                i += 1
         b.close()
     return out
 
