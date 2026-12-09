@@ -18,12 +18,6 @@ def clean(t):
     t = re.sub(r"\s+", " ", t)
     return t.strip()
 
-def is_erkek(v):
-    v = clean(v).upper().replace(".", "")
-    if re.match(r"^(GE|YE|KE|ME|MD)(SL|1L|2L)?$", v):
-        return True
-    return False
-
 def today():
     if TD:
         return TD.strip()
@@ -53,44 +47,45 @@ def getres(target):
     with sync_playwright() as p:
         b = p.chromium.launch(headless=True)
         pg = b.new_page()
-        pg.goto(IL, timeout=60000)
-        pg.wait_for_timeout(3000)
-        txt = pg.inner_text("body")
+        try:
+            pg.goto(IL + SL, timeout=60000)
+        except:
+            pg.goto(IL, timeout=60000)
+        pg.wait_for_timeout(4000)
+        rows = pg.query_selector_all("table tr")
+        print("Tablo satir sayisi:", len(rows))
+        cur_date = ""
+        for row in rows:
+            cells = [clean(c.inner_text()) for c in row.query_selector_all("td")]
+            if len(cells) < 7:
+                continue
+            # Kolonlar: 0=Tarih 1=Salon 2=Saat 3=Takim1 4=Skor1 5=Skor2 6=Takim2 7=Setler 8=Sure 9=Cinsiyet 10=Lig
+            # Tarih bos ise bir ust satirin tarihini kullan
+            dm = re.search(r"(\d{2}\.\d{2}\.\d{4})", cells[0])
+            if dm:
+                cur_date = dm.group(1)
+            if cur_date != target:
+                continue
+            takim1 = cells[3]
+            skor1 = cells[4]
+            skor2 = cells[5]
+            takim2 = cells[6]
+            cinsiyet = cells[9] if len(cells) > 9 else ""
+            lig = cells[10] if len(cells) > 10 else ""
+            if not takim1 or not takim2:
+                continue
+            if not skor1.isdigit() or not skor2.isdigit():
+                continue
+            # Sadece Erkek: Cinsiyet E olanlar
+            if cinsiyet.upper() != "E":
+                continue
+            out.append({"tarih": cur_date, "lig": lig, "takim1": takim1, "takim2": takim2, "skor": f"{skor1}-{skor2}"})
         b.close()
-    lines = [clean(x) for x in txt.split("\n")]
-    cur_date = ""
-    cur_cat = ""
-    cur_lig = ""
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        if re.match(r"^\d{2}\.\d{2}\.\d{4}$", line):
-            cur_date = line
-            i += 1
-            continue
-        if is_erkek(line):
-            cur_lig = line
-            i += 1
-            continue
-        if " - " in line and cur_date == target:
-            parts = line.split(" - ")
-            if len(parts) >= 2:
-                left = parts[0].strip()
-                right = " - ".join(parts[1:]).strip()
-                m = re.search(r"(\d+)\s*-\s*(\d+)", right)
-                if m:
-                    team2 = right[:m.start()].strip()
-                    s1 = m.group(1)
-                    s2 = m.group(2)
-                    out.append({"tarih": cur_date, "lig": cur_lig, "takim1": left, "takim2": team2, "skor": f"{s1}-{s2}"})
-        i += 1
     return out
 
 def main():
     target = today()
     print("Hedef tarih:", target)
-    print("WP URL:", U)
-    print("Cover ID:", CV)
     res = getres(target)
     print("Bulunan erkek sonuc:", len(res))
     for r in res:
