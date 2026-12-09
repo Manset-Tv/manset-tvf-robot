@@ -64,33 +64,41 @@ def getres(target):
         cur_date = ""
         for row in rows:
             cells = [clean(c.inner_text()) for c in row.query_selector_all("td")]
-            if len(cells) < 9:
+            if len(cells) < 6:
                 continue
-            # Tarih var mı? Varsa 14 sütun, yoksa 13 sütun
-            has_date = bool(re.search(r"(\d{2}\.\d{2}\.\d{4})", cells[0]))
-            if has_date:
-                dm = re.search(r"(\d{2}\.\d{2}\.\d{4})", cells[0])
-                cur_date = dm.group(1)
-                # 0=Tarih 1=Salon 2=Saat 3=Takim1 4=Skor1 5=Skor2 6=Takim2 7=Setler 8=Sure 9=Cinsiyet 10=Lig
-                takim1 = cells[3]
-                skor1 = cells[4]
-                skor2 = cells[5]
-                takim2 = cells[6]
-                cinsiyet = cells[9] if len(cells) > 9 else ""
-                lig = cells[10] if len(cells) > 10 else ""
-            else:
-                # Tarih yok, 1 sola kaymis: 0=Salon 1=Saat 2=Takim1 3=Skor1 4=Skor2 5=Takim2 6=Setler 7=Sure 8=Cinsiyet 9=Lig
-                takim1 = cells[2]
-                skor1 = cells[3]
-                skor2 = cells[4]
-                takim2 = cells[5]
-                cinsiyet = cells[8] if len(cells) > 8 else ""
-                lig = cells[9] if len(cells) > 9 else ""
+            # Tarih bu satirda mi? Ilk hucrede veya herhangi bir hucrede tarih olabilir
+            dm = None
+            for c in cells[:3]:
+                m = re.search(r"(\d{2}\.\d{2}\.\d{4})", c)
+                if m:
+                    dm = m.group(1)
+                    break
+            if dm:
+                cur_date = dm
             if cur_date != target:
                 continue
-            if not takim1 or not takim2:
+            # Skor ciftini bul: yan yana 2 rakam hucre
+            skor_idx = -1
+            for i in range(len(cells) - 1):
+                if cells[i].isdigit() and cells[i+1].isdigit():
+                    skor_idx = i
+                    break
+            if skor_idx == -1:
                 continue
-            if not skor1.isdigit() or not skor2.isdigit():
+            skor1 = cells[skor_idx]
+            skor2 = cells[skor_idx+1]
+            takim1 = cells[skor_idx-1] if skor_idx >= 1 else ""
+            takim2 = cells[skor_idx+2] if skor_idx+2 < len(cells) else ""
+            # Cinsiyet ve lig: skorun sagindaki hucrelerde ara, sondan bak
+            cinsiyet = ""
+            lig = ""
+            for j in range(skor_idx+2, len(cells)):
+                if cells[j].upper() == "E":
+                    cinsiyet = "E"
+                    if j+1 < len(cells):
+                        lig = cells[j+1]
+                    break
+            if not takim1 or not takim2:
                 continue
             if cinsiyet.upper() != "E":
                 continue
