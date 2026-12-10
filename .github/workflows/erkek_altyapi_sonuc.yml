@@ -1,13 +1,10 @@
-name: Altyapi Erkek Sonuc
+name: Erkek Altyapı Sonuç - Sabah Tekrar
+
 on:
   schedule:
-    - cron: '0 20 * * *'
+    - cron: '0 5 * * *'
   workflow_dispatch:
-    inputs:
-      target_date:
-        description: 'TARGET_DATE (GG.AA.YYYY, bos birakirsan bugun)'
-        required: false
-        default: ''
+
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -21,11 +18,14 @@ jobs:
         run: |
           pip install requests playwright
           playwright install chromium --with-deps
-      - name: Altyapi Erkek Sonuclari Bas
+      - name: Dünkü Erkek Sonuçları Bas
         env:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           WP_COVER_ID_ERKEK: ${{ secrets.WP_COVER_ID_ERKEK }}
-          TARGET_DATE: ${{ inputs.target_date }}
-        run: python manset_erkek_altyapi_sonuc_robot.py
+          TARGET_DATE: ${{ vars.TARGET_DATE }}
+        run: |
+          export TARGET_DATE=$(TZ=Europe/Istanbul date -d "yesterday" +%d.%m.%Y)
+          echo "Hedef tarih: $TARGET_DATE"
+          python manset_erkek_altyapi_sonuc_robot.py
