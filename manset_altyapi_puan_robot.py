@@ -26,17 +26,14 @@ def select_by_text(page, idx, text):
     time.sleep(1.5)
 
 def get_table_html(page):
-    # Puan tablosu olan ilk table
     tables = page.locator("table")
     if tables.count() == 0:
         return ""
-    # En büyük tabloyu al
-    best = ""
     for i in range(tables.count()):
         h = tables.nth(i).evaluate("el => el.outerHTML")
-        if len(h) > len(best):
-            best = h
-    return best
+        if "Takım" in h or "Puan" in h or "PUAN" in h:
+            return h
+    return tables.nth(0).evaluate("el => el.outerHTML")
 
 def main():
     data = []
