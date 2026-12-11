@@ -37,7 +37,6 @@ def gruplari_cek(url, max_grup):
         for gi in range(2, max_grup + 1):
             try:
                 pg.wait_for_timeout(2500)
-                # Grup kutusunu bul - icinde 2 degeri olan select
                 sel = pg.locator("select:has(option[value='2'])").first
                 if sel.count() == 0:
                     sel = pg.locator("select").first
@@ -51,25 +50,19 @@ def gruplari_cek(url, max_grup):
                     print(f"Grup {gi} yok, duruldu")
                     break
             except Exception as e:
-                # Bu grup yok demek, zorlama, dur
-                print(f"Grup {gi} yok, bitti: {str(e)[:100]}")
+                print(f"Grup {gi} yok, bitti")
                 break
         b.close()
     return gruplar
 
-def cinsiyet_blogu(prefix, lst):
-    h = f'<div style="position:relative;margin:6px 0;">'
-    h += f'<button onclick="var l=document.getElementById(\'{prefix}-liste\');l.style.display=(l.style.display==\'block\'?\'none\':\'block\');return false;" style="width:100%;padding:8px;font-weight:700;text-align:left;background:#fff;border:1px solid #ddd;cursor:pointer;"><span id="{prefix}-baslik">1. Grup</span> ▼</button>'
-    h += f'<div id="{prefix}-liste" style="display:none;position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #ddd;z-index:99;max-height:200px;overflow:auto;">'
+def cinsiyet_blogu(prefix, lst, baslik):
+    # JS yok, sadece linkler - WordPress silmiyor
+    h = f'<div style="margin:8px 0;"><div style="font-weight:700;margin-bottom:6px;">{baslik} - Grup Seç:</div><div>'
     for i in range(len(lst)):
-        h += f'<button onclick="document.getElementById(\'{prefix}-baslik\').innerText=\'{i+1}. Grup\';'
-        for j in range(len(lst)):
-            h += f'document.getElementById(\'{prefix}-{j}\').style.display=( {j}=={i} ?\'block\':\'none\');'
-        h += f'document.getElementById(\'{prefix}-liste\').style.display=\'none\';return false;" style="display:block;width:100%;padding:8px;text-align:left;background:#fff;border:0;border-bottom:1px solid #eee;cursor:pointer;">{i+1}. Grup</button>'
+        h += f'<a href="#{prefix}-{i}" style="display:inline-block;padding:6px 10px;margin:2px;background:#eee;color:#000;text-decoration:none;font-weight:700;border-radius:4px;">{i+1}. Grup</a>'
     h += '</div></div>'
     for i, t in enumerate(lst):
-        disp = 'block' if i == 0 else 'none'
-        h += f'<div id="{prefix}-{i}" style="display:{disp};">{t}</div>'
+        h += f'<div id="{prefix}-{i}" style="margin-top:14px;"><div style="background:#E85D04;color:#fff;padding:6px 8px;font-weight:700;">{i+1}. Grup</div>{t}</div>'
     return h
 
 def main():
@@ -78,11 +71,9 @@ def main():
     print("Kadin grup:", len(kadin), "Erkek grup:", len(erkek))
     if not kadin and not erkek:
         return
-    full = '<div id="mpd2lig"><div style="display:flex;gap:4px;">'
-    full += '<button style="flex:1;padding:8px;border:0;cursor:pointer;background:#E85D04;color:#fff;font-weight:700;" onclick="document.getElementById(\'mpd-k\').style.display=\'block\';document.getElementById(\'mpd-e\').style.display=\'none\';return false;">Kadınlar</button>'
-    full += '<button style="flex:1;padding:8px;border:0;cursor:pointer;background:#eee;color:#000;font-weight:700;" onclick="document.getElementById(\'mpd-k\').style.display=\'none\';document.getElementById(\'mpd-e\').style.display=\'block\';return false;">Erkekler</button>'
-    full += '</div>'
-    full += f'<div id="mpd-k" style="display:block;">{cinsiyet_blogu("mpd-k", kadin)}</div><div id="mpd-e" style="display:none;">{cinsiyet_blogu("mpd-e", erkek)}</div></div>'
+    full = '<div id="mpd2lig">'
+    full += '<div style="display:flex;gap:4px;margin-bottom:8px;"><a href="#mpd-k" style="flex:1;text-align:center;padding:8px;background:#E85D04;color:#fff;font-weight:700;text-decoration:none;">Kadınlar</a><a href="#mpd-e" style="flex:1;text-align:center;padding:8px;background:#eee;color:#000;font-weight:700;text-decoration:none;">Erkekler</a></div>'
+    full += f'<div id="mpd-k">{cinsiyet_blogu("mpd-k", kadin, "Kadınlar")}</div><div id="mpd-e" style="margin-top:20px;">{cinsiyet_blogu("mpd-e", erkek, "Erkekler")}</div></div>'
     res = requests.post(WP_URL, data={"key": KEY, "tip": "2lig", "html": full}, timeout=30)
     print("WP cevap:", res.status_code, res.text[:300])
 
