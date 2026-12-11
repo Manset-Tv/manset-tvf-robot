@@ -56,13 +56,19 @@ def gruplari_cek(url, max_grup):
     return gruplar
 
 def cinsiyet_blogu(prefix, lst, baslik):
-    # JS yok, sadece linkler - WordPress silmiyor
-    h = f'<div style="margin:8px 0;"><div style="font-weight:700;margin-bottom:6px;">{baslik} - Grup Seç:</div><div>'
+    # Kadınlar altında 1 kutu, Erkekler altında 1 kutu
+    h = f'<div style="margin:10px 0;"><div style="background:#E85D04;color:#fff;padding:8px;font-weight:700;">{baslik}</div>'
+    h += f'<select style="width:100%;padding:10px;margin:6px 0;font-weight:700;font-size:14px;border:1px solid #ddd;background:#fff;cursor:pointer;" onchange="'
     for i in range(len(lst)):
-        h += f'<a href="#{prefix}-{i}" style="display:inline-block;padding:6px 10px;margin:2px;background:#eee;color:#000;text-decoration:none;font-weight:700;border-radius:4px;">{i+1}. Grup</a>'
-    h += '</div></div>'
+        h += f'document.getElementById(\'{prefix}-{i}\').style.display=(this.value==\'{i}\'?\'block\':\'none\');'
+    h += '">'
+    for i in range(len(lst)):
+        h += f'<option value="{i}">{i+1}. Grup</option>'
+    h += '</select>'
     for i, t in enumerate(lst):
-        h += f'<div id="{prefix}-{i}" style="margin-top:14px;"><div style="background:#E85D04;color:#fff;padding:6px 8px;font-weight:700;">{i+1}. Grup</div>{t}</div>'
+        disp = 'block' if i == 0 else 'none'
+        h += f'<div id="{prefix}-{i}" style="display:{disp};">{t}</div>'
+    h += '</div>'
     return h
 
 def main():
@@ -72,8 +78,9 @@ def main():
     if not kadin and not erkek:
         return
     full = '<div id="mpd2lig">'
-    full += '<div style="display:flex;gap:4px;margin-bottom:8px;"><a href="#mpd-k" style="flex:1;text-align:center;padding:8px;background:#E85D04;color:#fff;font-weight:700;text-decoration:none;">Kadınlar</a><a href="#mpd-e" style="flex:1;text-align:center;padding:8px;background:#eee;color:#000;font-weight:700;text-decoration:none;">Erkekler</a></div>'
-    full += f'<div id="mpd-k">{cinsiyet_blogu("mpd-k", kadin, "Kadınlar")}</div><div id="mpd-e" style="margin-top:20px;">{cinsiyet_blogu("mpd-e", erkek, "Erkekler")}</div></div>'
+    full += cinsiyet_blogu("mpd-k", kadin, "Kadınlar")
+    full += cinsiyet_blogu("mpd-e", erkek, "Erkekler")
+    full += '</div>'
     res = requests.post(WP_URL, data={"key": KEY, "tip": "2lig", "html": full}, timeout=30)
     print("WP cevap:", res.status_code, res.text[:300])
 
