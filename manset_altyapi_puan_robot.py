@@ -91,7 +91,7 @@ def main():
     print(f"Toplam: {len(data)} yarışma")
     # WordPress'e gönder - functions.php'deki endpoint JSON olarak saklayacak
     r = requests.post(
-        f"{WP_URL}/wp-json/manset/v1/puan-durumu",
+        f"{WP_URL}/wp-json/manset/v1/puan-durumu-altyapi",
         json={"key": WP_KEY, "tip": "altyapi", "data": data},
         timeout=120
     )
