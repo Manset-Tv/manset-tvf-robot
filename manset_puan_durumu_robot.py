@@ -30,26 +30,21 @@ def gruplari_cek(url):
         pg = b.new_page()
         pg.goto(url, timeout=60000)
         pg.wait_for_timeout(4000)
-        # 1. Grup zaten açık
         t = tablo_parse(pg.content())
         if t:
             gruplar.append(t)
             print("Grup 1 alindi")
-        # 2'den 16'ya kadar tek tek tıkla
         for gi in range(2, 17):
             try:
-                # Grup kutusuna tıkla - TVF'deki kutu
-                pg.locator("div").filter(has_text="Grup").first.click(timeout=5000)
-                pg.wait_for_timeout(800)
-                # Açılan listeden o grubu seç
-                pg.get_by_text(f"Grup {gi}", exact=True).first.click(timeout=5000)
+                # TVF'deki Grup kutusu normal select, value ile sec
+                pg.locator("select").first.select_option(str(gi), timeout=5000)
                 pg.wait_for_timeout(3000)
                 t2 = tablo_parse(pg.content())
                 if t2 and t2 not in gruplar:
                     gruplar.append(t2)
                     print(f"Grup {gi} alindi")
                 else:
-                    print(f"Grup {gi} yok / tekrar, duruldu")
+                    print(f"Grup {gi} yok, duruldu")
                     break
             except Exception as e:
                 print(f"Grup {gi} gecis hatasi:", str(e)[:200])
@@ -58,7 +53,6 @@ def gruplari_cek(url):
     return gruplar
 
 def cinsiyet_blogu(prefix, lst):
-    # Bizim sitede de TVF'deki gibi Grup kutusu
     h = f'<div><select style="width:100%;padding:8px;margin:6px 0;font-weight:700;" onchange="'
     for i in range(len(lst)):
         h += f'document.getElementById(\'{prefix}-{i}\').style.display=(this.value==\'{i}\'?\'block\':\'none\');'
