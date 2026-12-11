@@ -1,7 +1,7 @@
 import requests
 from bs4 import BeautifulSoup
 
-WP_URL = "https://mansett-tv.com.tr/wp-json/manset/v1/puan-durumu"
+WP_URL = "https://mansett-tv.com.tr/?rest_route=/manset/v1/puan-durumu"
 KEY = "manset2026"
 
 LIGLER = {
