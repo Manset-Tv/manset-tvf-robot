@@ -23,7 +23,7 @@ def tablo_parse(html):
     h += '</table>'
     return h if cnt > 0 else ""
 
-def gruplari_cek(url):
+def gruplari_cek(url, max_grup):
     gruplar = []
     with sync_playwright() as p:
         b = p.chromium.launch(headless=True)
@@ -34,40 +34,30 @@ def gruplari_cek(url):
         if t:
             gruplar.append(t)
             print("Grup 1 alindi")
-        for gi in range(2, 17):
-            ok = False
-            for deneme in range(5):
-                try:
-                    # TVF yuklenirken kutu kilitli oluyor, acilmasini bekle
-                    pg.wait_for_timeout(2000)
+        for gi in range(2, max_grup + 1):
+            try:
+                pg.wait_for_timeout(2500)
+                # Grup kutusunu bul - icinde 2 degeri olan select
+                sel = pg.locator("select:has(option[value='2'])").first
+                if sel.count() == 0:
                     sel = pg.locator("select").first
-                    sel.wait_for(state="visible", timeout=10000)
-                    # disabled ise bekle, tekrar dene
-                    if sel.is_disabled():
-                        print(f"Grup {gi} kutu kilitli, bekleniyor...")
-                        pg.wait_for_timeout(3000)
-                        continue
-                    sel.select_option(str(gi), timeout=8000)
-                    pg.wait_for_timeout(3000)
-                    t2 = tablo_parse(pg.content())
-                    if t2 and t2 not in gruplar:
-                        gruplar.append(t2)
-                        print(f"Grup {gi} alindi")
-                    else:
-                        print(f"Grup {gi} yok, duruldu")
-                    ok = True
+                sel.select_option(str(gi), timeout=5000)
+                pg.wait_for_timeout(2500)
+                t2 = tablo_parse(pg.content())
+                if t2 and t2 not in gruplar:
+                    gruplar.append(t2)
+                    print(f"Grup {gi} alindi")
+                else:
+                    print(f"Grup {gi} yok, duruldu")
                     break
-                except Exception as e:
-                    print(f"Grup {gi} deneme {deneme+1} hatasi:", str(e)[:150])
-                    pg.wait_for_timeout(2000)
-            if not ok:
-                print(f"Grup {gi} alinamadi, duruldu")
+            except Exception as e:
+                # Bu grup yok demek, zorlama, dur
+                print(f"Grup {gi} yok, bitti: {str(e)[:100]}")
                 break
         b.close()
     return gruplar
 
 def cinsiyet_blogu(prefix, lst):
-    # WordPress select siliyor, o yuzden butonlu acilir kutu
     h = f'<div style="position:relative;margin:6px 0;">'
     h += f'<button onclick="var l=document.getElementById(\'{prefix}-liste\');l.style.display=(l.style.display==\'block\'?\'none\':\'block\');return false;" style="width:100%;padding:8px;font-weight:700;text-align:left;background:#fff;border:1px solid #ddd;cursor:pointer;"><span id="{prefix}-baslik">1. Grup</span> ▼</button>'
     h += f'<div id="{prefix}-liste" style="display:none;position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #ddd;z-index:99;max-height:200px;overflow:auto;">'
@@ -83,8 +73,8 @@ def cinsiyet_blogu(prefix, lst):
     return h
 
 def main():
-    kadin = gruplari_cek("https://tvf.org.tr/lig/kadinlar-2-ligi?sekme=puan-durumu")
-    erkek = gruplari_cek("https://tvf.org.tr/lig/erkekler-2-ligi?sekme=puan-durumu")
+    kadin = gruplari_cek("https://tvf.org.tr/lig/kadinlar-2-ligi?sekme=puan-durumu", 16)
+    erkek = gruplari_cek("https://tvf.org.tr/lig/erkekler-2-ligi?sekme=puan-durumu", 8)
     print("Kadin grup:", len(kadin), "Erkek grup:", len(erkek))
     if not kadin and not erkek:
         return
