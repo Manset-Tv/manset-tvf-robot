@@ -35,35 +35,51 @@ def gruplari_cek(url):
             gruplar.append(t)
             print("Grup 1 alindi")
         for gi in range(2, 17):
-            try:
-                # TVF'deki Grup kutusu normal select, value ile sec
-                pg.locator("select").first.select_option(str(gi), timeout=5000)
-                pg.wait_for_timeout(3000)
-                t2 = tablo_parse(pg.content())
-                if t2 and t2 not in gruplar:
-                    gruplar.append(t2)
-                    print(f"Grup {gi} alindi")
-                else:
-                    print(f"Grup {gi} yok, duruldu")
+            ok = False
+            for deneme in range(5):
+                try:
+                    # TVF yuklenirken kutu kilitli oluyor, acilmasini bekle
+                    pg.wait_for_timeout(2000)
+                    sel = pg.locator("select").first
+                    sel.wait_for(state="visible", timeout=10000)
+                    # disabled ise bekle, tekrar dene
+                    if sel.is_disabled():
+                        print(f"Grup {gi} kutu kilitli, bekleniyor...")
+                        pg.wait_for_timeout(3000)
+                        continue
+                    sel.select_option(str(gi), timeout=8000)
+                    pg.wait_for_timeout(3000)
+                    t2 = tablo_parse(pg.content())
+                    if t2 and t2 not in gruplar:
+                        gruplar.append(t2)
+                        print(f"Grup {gi} alindi")
+                    else:
+                        print(f"Grup {gi} yok, duruldu")
+                    ok = True
                     break
-            except Exception as e:
-                print(f"Grup {gi} gecis hatasi:", str(e)[:200])
+                except Exception as e:
+                    print(f"Grup {gi} deneme {deneme+1} hatasi:", str(e)[:150])
+                    pg.wait_for_timeout(2000)
+            if not ok:
+                print(f"Grup {gi} alinamadi, duruldu")
                 break
         b.close()
     return gruplar
 
 def cinsiyet_blogu(prefix, lst):
-    h = f'<div><select style="width:100%;padding:8px;margin:6px 0;font-weight:700;" onchange="'
+    # WordPress select siliyor, o yuzden butonlu acilir kutu
+    h = f'<div style="position:relative;margin:6px 0;">'
+    h += f'<button onclick="var l=document.getElementById(\'{prefix}-liste\');l.style.display=(l.style.display==\'block\'?\'none\':\'block\');return false;" style="width:100%;padding:8px;font-weight:700;text-align:left;background:#fff;border:1px solid #ddd;cursor:pointer;"><span id="{prefix}-baslik">1. Grup</span> ▼</button>'
+    h += f'<div id="{prefix}-liste" style="display:none;position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #ddd;z-index:99;max-height:200px;overflow:auto;">'
     for i in range(len(lst)):
-        h += f'document.getElementById(\'{prefix}-{i}\').style.display=(this.value==\'{i}\'?\'block\':\'none\');'
-    h += '">'
-    for i in range(len(lst)):
-        h += f'<option value="{i}">{i+1}. Grup</option>'
-    h += '</select>'
+        h += f'<button onclick="document.getElementById(\'{prefix}-baslik\').innerText=\'{i+1}. Grup\';'
+        for j in range(len(lst)):
+            h += f'document.getElementById(\'{prefix}-{j}\').style.display=( {j}=={i} ?\'block\':\'none\');'
+        h += f'document.getElementById(\'{prefix}-liste\').style.display=\'none\';return false;" style="display:block;width:100%;padding:8px;text-align:left;background:#fff;border:0;border-bottom:1px solid #eee;cursor:pointer;">{i+1}. Grup</button>'
+    h += '</div></div>'
     for i, t in enumerate(lst):
         disp = 'block' if i == 0 else 'none'
         h += f'<div id="{prefix}-{i}" style="display:{disp};">{t}</div>'
-    h += '</div>'
     return h
 
 def main():
@@ -73,8 +89,8 @@ def main():
     if not kadin and not erkek:
         return
     full = '<div id="mpd2lig"><div style="display:flex;gap:4px;">'
-    full += '<button id="mpd-btn-k" style="flex:1;padding:8px;border:0;cursor:pointer;background:#E85D04;color:#fff;font-weight:700;" onclick="document.getElementById(\'mpd-k\').style.display=\'block\';document.getElementById(\'mpd-e\').style.display=\'none\';document.getElementById(\'mpd-btn-k\').style.background=\'#E85D04\';document.getElementById(\'mpd-btn-k\').style.color=\'#fff\';document.getElementById(\'mpd-btn-e\').style.background=\'#eee\';document.getElementById(\'mpd-btn-e\').style.color=\'#000\';">Kadınlar</button>'
-    full += '<button id="mpd-btn-e" style="flex:1;padding:8px;border:0;cursor:pointer;background:#eee;color:#000;font-weight:700;" onclick="document.getElementById(\'mpd-k\').style.display=\'none\';document.getElementById(\'mpd-e\').style.display=\'block\';document.getElementById(\'mpd-btn-e\').style.background=\'#E85D04\';document.getElementById(\'mpd-btn-e\').style.color=\'#fff\';document.getElementById(\'mpd-btn-k\').style.background=\'#eee\';document.getElementById(\'mpd-btn-k\').style.color=\'#000\';">Erkekler</button>'
+    full += '<button style="flex:1;padding:8px;border:0;cursor:pointer;background:#E85D04;color:#fff;font-weight:700;" onclick="document.getElementById(\'mpd-k\').style.display=\'block\';document.getElementById(\'mpd-e\').style.display=\'none\';return false;">Kadınlar</button>'
+    full += '<button style="flex:1;padding:8px;border:0;cursor:pointer;background:#eee;color:#000;font-weight:700;" onclick="document.getElementById(\'mpd-k\').style.display=\'none\';document.getElementById(\'mpd-e\').style.display=\'block\';return false;">Erkekler</button>'
     full += '</div>'
     full += f'<div id="mpd-k" style="display:block;">{cinsiyet_blogu("mpd-k", kadin)}</div><div id="mpd-e" style="display:none;">{cinsiyet_blogu("mpd-e", erkek)}</div></div>'
     res = requests.post(WP_URL, data={"key": KEY, "tip": "2lig", "html": full}, timeout=30)
