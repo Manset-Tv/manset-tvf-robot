@@ -1,8 +1,9 @@
-name: Erkek Altyapı Sonuç - Sabah Tekrar
+name: Altyapı Erkek Sonuç
 
 on:
   schedule:
-    - cron: '0 5 * * *'
+    # Her gun 23:00 Istanbul = 20:00 UTC
+    - cron: '0 20 * * *'
   workflow_dispatch:
 
 jobs:
@@ -10,22 +11,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Python kur
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
       - name: Paketleri kur
         run: |
           pip install requests playwright
           playwright install chromium --with-deps
-      - name: Dünkü Erkek Sonuçları Bas
+
+      - name: Altyapı Erkek Sonuçları Bas
         env:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           WP_COVER_ID_ERKEK: ${{ secrets.WP_COVER_ID_ERKEK }}
-          TARGET_DATE: ${{ vars.TARGET_DATE }}
-        run: |
-          export TARGET_DATE=$(TZ=Europe/Istanbul date -d "yesterday" +%d.%m.%Y)
-          echo "Hedef tarih: $TARGET_DATE"
-          python manset_erkek_altyapi_sonuc_robot.py
+        run: python manset_erkek_altyapi_sonuc_robot.py
