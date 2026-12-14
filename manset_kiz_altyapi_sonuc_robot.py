@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 U = os.environ.get("WP_URL", "").rstrip("/")
 WU = os.environ.get("WP_USER", "")
 WP = os.environ.get("WP_APP_PASSWORD", "")
-CV = os.environ.get("WP_COVER_ID_KIZ", "")
+CV = os.environ.get("WP_COVER_ID_KIZ", "496")
 TD = os.environ.get("TARGET_DATE", "")
 IL = "https://istanbul.voleyboliltemsilciligi.com/"
 SL = "altyapi-maclari"
