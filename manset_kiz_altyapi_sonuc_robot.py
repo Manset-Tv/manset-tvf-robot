@@ -20,7 +20,7 @@ def is_kiz(v):
     if re.match(r"^(GK|YK|KK|MK|MDK|MD)(SL|1L|2L)?$", v):
         return True
     return False
-def today():
+def target_date():
     if TD:
         return TD.strip()
     tz = ZoneInfo("Europe/Istanbul")
@@ -38,7 +38,7 @@ def getcat():
     except Exception as e:
         print("Kat hata:", e)
     return None
-def exists(title):
+def find_post(title):
     u = U + "/?rest_route=/wp/v2/posts&search=" + requests.utils.quote(title)
     try:
         r = requests.get(u, auth=(WU, WP), timeout=30)
@@ -47,15 +47,10 @@ def exists(title):
             for p in d:
                 t = p.get("title", {}).get("rendered", "")
                 if clean(t) == clean(title):
-                    return True
+                    return p["id"]
     except Exception as e:
         print("Kontrol hata:", e)
-    return False
-def dopost(data):
-    u = U + "/?rest_route=/wp/v2/posts"
-    r = requests.post(u, json=data, auth=(WU, WP), timeout=30)
-    print("WP POST:", r.status_code)
-    return r
+    return None
 def getres(target):
     out = []
     with sync_playwright() as p:
@@ -134,9 +129,6 @@ def build(res, ts):
     h += "<p><i>Kaynak: Il Temsilciligi</i></p>"
     return t, h
 def publish(title, html):
-    if exists(title):
-        print("Zaten var, atilmadi:", title)
-        return
     data = {"title": title, "content": html, "status": "publish"}
     cid = getcat()
     if cid:
@@ -146,11 +138,19 @@ def publish(title, html):
             data["featured_media"] = int(CV)
         except:
             pass
-    r = dopost(data)
+    pid = find_post(title)
+    if pid:
+        u = U + "/?rest_route=/wp/v2/posts/" + str(pid)
+        r = requests.post(u, json=data, auth=(WU, WP), timeout=30)
+        print("WP GUNCELLE:", r.status_code)
+    else:
+        u = U + "/?rest_route=/wp/v2/posts"
+        r = requests.post(u, json=data, auth=(WU, WP), timeout=30)
+        print("WP POST:", r.status_code)
     if r is not None and r.status_code in [200, 201]:
         print("BASARILI")
 def main():
-    target = today()
+    target = target_date()
     res = getres(target)
     print(target, len(res))
     for m in res:
