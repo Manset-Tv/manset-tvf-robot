@@ -5,8 +5,7 @@ WP_URL = os.environ.get("WP_URL", "https://mansett-tv.com.tr").rstrip("/")
 WP_USER = os.environ.get("WP_USER", "")
 WP_PASS = os.environ.get("WP_APP_PASSWORD", "")
 FSW_URL = "https://fikstur.tvf.org.tr/FSW/MjAyNi0yMDI3/Sw%3d%3d/MkxL/VXptYW4gUG9zdGEgS2FkxLFubGFyIDIuIExpZw%3d%3d"
-# Kapak resmi dosya adi - Media'ya yukledigin dosya
-COVER_SEARCH = "images-1"
+COVER_ID = 127
 
 def clean(s):
     return re.sub(r'\s+', ' ', (s or '')).strip()
@@ -75,11 +74,9 @@ def main():
                     print(f"Grup {grup} -> Hafta {wn} mac {len(fut)}")
                     break
         browser.close()
-
     if not all_groups:
         print("HATA: gelecek mac bulunamadi")
         return
-
     title = f"Kadinlar 2. Liginde {next_week}. Hafta Heyecani Basliyor"
     html = f"<p>Kadinlar 2. Ligi'nde {next_week}. hafta heyecani basliyor. Iste {next_week}. haftanin programi:</p>"
     for grup in [1,2,3,4]:
@@ -91,19 +88,8 @@ def main():
             html += f"<li>{date} - {home} vs {away}</li>"
         html += "</ol>"
     excerpt = f"Kadinlar 2. Ligi'nde {next_week}. hafta heyecani basliyor. Iste haftanin programi."
-
-    # Kapak resmini isme gore bul
-    featured_id = 0
-    try:
-        r = wp_get("/wp/v2/media", {"search": COVER_SEARCH, "per_page": 5})
-        data = r.json()
-        if isinstance(data, list) and data:
-            featured_id = data[0].get("id", 0)
-            print("Kapak ID:", featured_id, data[0].get("slug"))
-    except Exception as e:
-        print("Kapak bulma hata:", e)
-
-    # Kategori bul - Kadinlar 2. Ligi
+    featured_id = COVER_ID
+    print("Kapak ID:", featured_id)
     cat_ids = []
     try:
         r = wp_get("/wp/v2/categories", {"search": "Kadinlar", "per_page": 20})
@@ -118,23 +104,13 @@ def main():
                 cat_ids = [data[0]["id"]]
     except Exception as e:
         print("Kategori hata:", e)
-
-    # 09:00'a zamanla - bugun 09:00 Istanbul
     publish_date = today.strftime("%Y-%m-%d") + "T09:00:00"
     print("Zamanlaniyor:", publish_date, "status=future")
-
-    payload = {
-        "title": title,
-        "content": html,
-        "excerpt": excerpt,
-        "status": "future",
-        "date": publish_date,
-    }
+    payload = {"title": title, "content": html, "excerpt": excerpt, "status": "future", "date": publish_date}
     if featured_id:
         payload["featured_media"] = featured_id
     if cat_ids:
         payload["categories"] = cat_ids
-
     url = f"{WP_URL}/?rest_route=/wp/v2/posts"
     resp = requests.post(url, auth=(WP_USER, WP_PASS), json=payload, timeout=30)
     print("WP:", resp.status_code)
