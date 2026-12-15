@@ -2,9 +2,15 @@ name: Altyapı Kız Sonuç
 
 on:
   schedule:
-    # Her gun 23:00 Istanbul = 20:00 UTC
-    - cron: '0 20 * * *'
+    # Istanbul 22:00, 22:30, 23:00, 23:30, 00:00, 00:30
+    # UTC karsiligi: 19:00, 19:30, 20:00, 20:30, 21:00, 21:30
+    - cron: '0,30 19,20,21 * * *'
   workflow_dispatch:
+    inputs:
+      target_date:
+        description: 'Tarih (orn: 14.12.2026) bos birakirsan otomatik'
+        required: false
+        default: ''
 
 jobs:
   run:
@@ -28,4 +34,5 @@ jobs:
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
           WP_COVER_ID_KIZ: ${{ secrets.WP_COVER_ID_KIZ }}
+          TARGET_DATE: ${{ inputs.target_date }}
         run: python manset_kiz_altyapi_sonuc_robot.py
