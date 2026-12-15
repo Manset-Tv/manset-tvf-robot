@@ -1,7 +1,7 @@
 import os
 import re
 import requests
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 U = os.environ.get("WP_URL", "").rstrip("/")
@@ -25,6 +25,8 @@ def today():
         return TD.strip()
     tz = ZoneInfo("Europe/Istanbul")
     d = datetime.now(tz)
+    if d.hour < 12:
+        d = d - timedelta(days=1)
     return d.strftime("%d.%m.%Y")
 def getcat():
     u = U + "/?rest_route=/wp/v2/categories&slug=" + SL
@@ -36,6 +38,19 @@ def getcat():
     except Exception as e:
         print("Kat hata:", e)
     return None
+def exists(title):
+    u = U + "/?rest_route=/wp/v2/posts&search=" + requests.utils.quote(title)
+    try:
+        r = requests.get(u, auth=(WU, WP), timeout=30)
+        d = r.json()
+        if isinstance(d, list):
+            for p in d:
+                t = p.get("title", {}).get("rendered", "")
+                if clean(t) == clean(title):
+                    return True
+    except Exception as e:
+        print("Kontrol hata:", e)
+    return False
 def dopost(data):
     u = U + "/?rest_route=/wp/v2/posts"
     r = requests.post(u, json=data, auth=(WU, WP), timeout=30)
@@ -119,6 +134,9 @@ def build(res, ts):
     h += "<p><i>Kaynak: Il Temsilciligi</i></p>"
     return t, h
 def publish(title, html):
+    if exists(title):
+        print("Zaten var, atilmadi:", title)
+        return
     data = {"title": title, "content": html, "status": "publish"}
     cid = getcat()
     if cid:
