@@ -1,12 +1,12 @@
-"""Manset TV - Kizlar Gunluk Robotu - LOG DUZELTME"""
-import os, re, io, pathlib, datetime, requests, base64
+"""Manset TV - Kizlar Gunluk Robotu - BASLIK + KAPAK DUZELTME"""
+import os, re, io, datetime, requests, base64
 from zoneinfo import ZoneInfo
 import openpyxl
 TR = ZoneInfo("Europe/Istanbul")
 WP_URL = os.environ.get("WP_URL", "https://mansett-tv.com.tr").rstrip("/")
 WP_USER = os.environ.get("WP_USER", "")
 WP_APP_PASSWORD = os.environ.get("WP_APP_PASSWORD", "")
-WP_COVER_ID = os.environ.get("WP_COVER_ID_GENC_KIZ", os.environ.get("WP_COVER_ID", "495"))
+WP_COVER_ID = os.environ.get("WP_COVER_ID_KIZ_PROGRAM", "495")
 WP_CATEGORY_ID = os.environ.get("WP_CATEGORY_GENC_KIZ", "")
 EXCEL_PAGE_URL = os.environ.get("EXCEL_PAGE_URL", "https://istanbul.voleyboliltemsilciligi.com/DokumanSunum/TWHDpyBQcm9ncmFtxLE%3d")
 TARGET_DATE_STR = os.environ.get("TARGET_DATE", "")
@@ -17,6 +17,9 @@ ALIAS = {"MKSL":"MDKSL","MK1L":"MDK1L","MK2L":"MDK2L"}
 def norm(s):
     if s is None: return ""
     return re.sub(r"\s+"," ",str(s).strip().upper().replace("İ","I").replace("ı","I").replace("Ğ","G").replace("Ü","U").replace("Ş","S").replace("Ö","O").replace("Ç","C"))
+def clean_title(t):
+    t = (t or "").replace("–", "-").replace("—", "-")
+    return re.sub(r"\s+", " ", t).strip()
 def parse_turkish_date(text):
     if not text: return None
     m = re.search(r"(\d{1,2})\s+([A-Za-zÇçĞğİıÖöŞşÜü]+)\s+(\d{4})", str(text))
@@ -46,18 +49,15 @@ def saat_cevir(a):
         try: return a.strftime("%H:%M")
         except: pass
     if isinstance(a, (int, float)):
-        # Excel saat sayisi: gunun kesri, ornek 0.7708 = 18:30
         if 0 <= a < 1:
             total = round(a*24*60)
             return f"{total//60:02d}:{total%60:02d}"
-        # 1830 gibi sayi
         s = str(int(a))
         if len(s)==4: return f"{s[:2]}:{s[2:]}"
         if len(s)==3: return f"0{s[0]}:{s[1:]}"
         return ""
     m = re.search(r"(\d{1,2}:\d{2})", str(a))
     if m: return m.group(1)
-    # 1830, 18.30 gibi
     m2 = re.search(r"(\d{1,2})[.,](\d{2})", str(a))
     if m2: return f"{int(m2.group(1)):02d}:{m2.group(2)}"
     return ""
@@ -148,14 +148,12 @@ def parse_one_workbook(xlsx_bytes, target_date):
                     print(f"SATIR {r_idx} TARIH: {cur_date} salon yok")
                 continue
         if b is None or str(b).strip()=="":
-            # SADECE gercek salon satiri: F'de SALON / KOMPLEKS / TESIS gecmeli, hakem ismi olmamali
             if f and isinstance(f, str) and salon_mu(str(f)) and cur_date is not None:
                 cur_salon = salon_birlestir(str(f).strip(), kort_row)
                 print(f"SATIR {r_idx} SALON: {cur_salon}")
             continue
         saat_str = saat_cevir(a)
         if not saat_str:
-            # Saat okunamadiysa logla ki bir daha kor olmayalim
             print(f"SATIR {r_idx} SAAT OKUNAMADI: A={repr(a)} B={b} C={c}")
             continue
         if not b or not c: continue
@@ -194,9 +192,10 @@ def parse_girls_for_date(xlsx_list, target_date):
 def build_html(target_date, matches):
     gun_adlari = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"]
     tarih_tr = f"{target_date.day:02d}.{target_date.month:02d}.{target_date.year} {gun_adlari[target_date.weekday()]}"
+    tarih_kisa = f"{target_date.day:02d}.{target_date.month:02d}.{target_date.year}"
     grouped = {}
     for m in matches: grouped.setdefault(m["kod"], []).append(m)
-    html = [f"<p><strong>{tarih_tr} - Altyapi Kizlar Gunun Maclari</strong></p>"]
+    html = [f"<p><strong>Altyapi Kizlar - {tarih_kisa} Mac Programi</strong></p>"]
     for kod, _ in KIZ:
         if kod not in grouped: continue
         html.append(f"<h2>{CODE_TO_NAME[kod]}</h2>")
@@ -209,33 +208,65 @@ def build_html(target_date, matches):
             html.append(f"<li><strong>{m['saat']}</strong> - {m['ev']} vs {m['dep']}{gt}</li>")
         html.append("</ul>")
     html.append("<p><em>Kaynak: Istanbul Voleybol Il Temsilciligi Haftalik Mac Programi</em></p>")
-    return "\n".join(html), tarih_tr
-def publish_to_wp(title, html, target_date):
+    return "\n".join(html), tarih_tr, tarih_kisa
+def wp_headers():
+    auth = base64.b64encode(f"{WP_USER}:{WP_APP_PASSWORD}".encode()).decode()
+    return {"Authorization": f"Basic {auth}", "Content-Type": "application/json"}
+def find_post(slug, titles):
+    base = WP_URL.split("/wp-json")[0].rstrip("/")
+    headers = wp_headers()
+    # Once slug
+    try:
+        r = requests.get(f"{base}/?rest_route=/wp/v2/posts&slug={slug}&per_page=100&status=publish,future,draft", headers=headers, timeout=30)
+        d = r.json()
+        if isinstance(d, list) and len(d) > 0:
+            print("Slug ile bulundu:", d[0]["id"])
+            return d[0]["id"]
+    except Exception as e:
+        print("Slug kontrol hata:", e)
+    # Sonra yeni ve eski basliklar
+    for title in titles:
+        try:
+            q = requests.utils.quote(title)
+            r = requests.get(f"{base}/?rest_route=/wp/v2/posts&search={q}&per_page=100&status=publish,future,draft", headers=headers, timeout=30)
+            d = r.json()
+            if isinstance(d, list):
+                for p in d:
+                    t = p.get("title", {}).get("rendered", "")
+                    if clean_title(t) == clean_title(title):
+                        print("Baslik ile bulundu:", p["id"], t)
+                        return p["id"]
+        except Exception as e:
+            print("Baslik kontrol hata:", e)
+    return None
+def publish_to_wp(title, slug, old_title, html, target_date):
+    print("Kapak ID:", WP_COVER_ID)
     if not WP_USER or not WP_APP_PASSWORD:
         print("WP bilgileri yok, basilmadi:", title); print(html[:2000]); return None
+    today = datetime.datetime.now(TR).date()
     dt = datetime.datetime.combine(target_date, datetime.time(9,0), tzinfo=TR)
-    payload = {"title": title, "content": html, "status": "future", "date": dt.strftime("%Y-%m-%dT%H:%M:%S"), "date_gmt": dt.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")}
+    status = "future" if target_date > today else "publish"
+    payload = {"title": title, "slug": slug, "content": html, "status": status}
+    if status == "future":
+        payload["date"] = dt.strftime("%Y-%m-%dT%H:%M:%S")
+        payload["date_gmt"] = dt.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
     if WP_COVER_ID:
         try: payload["featured_media"] = int(WP_COVER_ID)
         except: pass
     if WP_CATEGORY_ID:
         try: payload["categories"] = [int(WP_CATEGORY_ID)]
         except: pass
-    auth = base64.b64encode(f"{WP_USER}:{WP_APP_PASSWORD}".encode()).decode()
-    headers = {"Authorization": f"Basic {auth}", "Content-Type": "application/json"}
+    headers = wp_headers()
     base = WP_URL.split("/wp-json")[0].rstrip("/")
-    endpoints = [f"{base}/?rest_route=/wp/v2/posts", f"{base}/index.php?rest_route=/wp/v2/posts", f"{base}/wp-json/wp/v2/posts"]
-    r = None
-    for ep in endpoints:
-        print(f"WP deneniyor: {ep}")
-        try:
-            r = requests.post(ep, json=payload, headers=headers, timeout=30)
-            print(f"WP cevap: {ep} -> {r.status_code}")
-            if r.status_code in (200, 201):
-                break
-        except Exception as e:
-            print(f"WP endpoint hatasi {ep}: {e}")
-    print(f"WP cevap: {r.status_code}")
+    pid = find_post(slug, [title, old_title])
+    if pid:
+        ep = f"{base}/?rest_route=/wp/v2/posts/{pid}"
+        r = requests.post(ep, json=payload, headers=headers, timeout=30)
+        print(f"WP GUNCELLE: {r.status_code} ID: {pid}")
+    else:
+        ep = f"{base}/?rest_route=/wp/v2/posts"
+        r = requests.post(ep, json=payload, headers=headers, timeout=30)
+        print(f"WP POST: {r.status_code}")
     if r.status_code not in (200,201):
         print(r.text[:2000]); raise RuntimeError(f"WP'ye basilamadi: {r.status_code}")
     data = r.json(); print(f"Yayinlandi: {data.get('link')} id={data.get('id')}"); return data
@@ -249,7 +280,10 @@ def main():
     print(f"Bulunan kiz maci: {len(matches)}")
     if not matches:
         print("Bugun kiz kategorilerinde mac yok, haber basilmedi."); return
-    html, tarih_tr = build_html(target, matches)
-    publish_to_wp(f"{tarih_tr} - Altyapi Kizlar Gunun Maclari", html, target)
+    html, tarih_tr, tarih_kisa = build_html(target, matches)
+    title = f"Altyapi Kizlar - {tarih_kisa} Mac Programi"
+    slug = "altyapi-kizlar-" + tarih_kisa.replace(".", "-") + "-mac-programi"
+    old_title = f"{tarih_tr} - Altyapi Kizlar Gunun Maclari"
+    publish_to_wp(title, slug, old_title, html, target)
 if __name__ == "__main__":
     main()
