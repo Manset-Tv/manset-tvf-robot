@@ -88,6 +88,7 @@ def parse_matches(rows, target, league):
     out = []
     seen = set()
     last = ""
+    bad = [league["gender"], league["code"], "K", "E", "2LK", "2LE"]
     for cells in rows:
         if not cells or "Ev Sahibi" in " ".join(cells):
             continue
@@ -110,28 +111,30 @@ def parse_matches(rows, target, league):
             continue
         time = clean(cells[si])
         home = clean(cells[si + 1])
-        if not home:
+        if not home or home.upper() in bad:
             continue
-        # Ev sahibinden sonra skor / tire hücrelerini atla, ilk takım adını misafir al
         away = ""
         away_i = -1
         for j in range(si + 2, len(cells)):
             v = clean(cells[j])
             if not v or v in ["-", "–", "vs", "VS"] or re.match(r"^\d+$", v):
                 continue
+            if v.upper() in bad:
+                continue
             away = v
             away_i = j
             break
-        if not away:
+        if not away or away.upper() in bad:
             continue
-        # Misafirden sonra salon adı varsa al (set skoru gibi sayısal hücreleri atla)
         salon = ""
         for j in range(away_i + 1, len(cells)):
             v = clean(cells[j])
-            if v and re.search(r"[A-Za-zÇĞİÖŞÜçğışöü]", v) and not re.match(r"^[\d\s\-–:()]+$", v):
+            if not v or v.upper() in bad or len(v) <= 3:
+                continue
+            if re.search(r"[A-Za-zÇĞİÖŞÜçğışöü]", v) and not re.match(r"^[\d\s\-–:()]+$", v):
                 salon = v
                 break
-        key = (time, home, away)
+        key = (time, home.upper(), away.upper())
         if key in seen:
             continue
         seen.add(key)
