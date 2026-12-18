@@ -159,9 +159,8 @@ def kapak_uret(lig, grup, takim, logo):
     img = Image.new("RGB", (W, H), (255, 255, 255))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, W, 90], fill=(232, 93, 4))
-    d.rectangle([0, H - 70, W, H], fill=(30, 30, 30))
     d.text((40, 25), "MANŞET TV", font=font_yukle(42), fill=(255, 255, 255))
-    d.text((40, H - 52), "ALTYAPI VOLEYBOLUNUN SESİ", font=font_yukle(30), fill=(255, 255, 255))
+    d.text((W - 520, 32), "ALTYAPI VOLEYBOLUNUN SESİ", font=font_yukle(28), fill=(255, 255, 255))
     if logo:
         logo = logo.copy()
         logo.thumbnail((400, 400))
