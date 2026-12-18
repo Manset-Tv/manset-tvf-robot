@@ -119,18 +119,21 @@ def baslik_sec(grup, takim, hoca, namaglup):
     return havuz[(grup + hafta) % len(havuz)].format(takim=takim, grup=grup, hoca=hoca)
 
 def resim_ara(sorgu):
-    headers = {"User-Agent": "Mozilla/5.0"}
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+    sonuc = []
     try:
-        r = requests.get("https://duckduckgo.com/?q=" + quote(sorgu) + "&iax=images&ia=images", headers=headers, timeout=20)
-        m = re.search(r"vqd=([\d-]+)", r.text)
-        if not m:
-            return []
-        params = {"l": "tr-tr", "o": "json", "q": sorgu, "vqd": m.group(1), "f": ",,,", "p": "1"}
-        r2 = requests.get("https://duckduckgo.com/i.js", params=params, headers=headers, timeout=20)
-        return [x.get("image", "") for x in r2.json().get("results", [])]
+        u = "https://www.bing.com/images/search?q=" + quote(sorgu)
+        r = requests.get(u, headers=headers, timeout=20)
+        print("Bing durum:", r.status_code, sorgu)
+        for m in re.finditer(r'murl&quot;:&quot;(.*?)&quot;', r.text):
+            sonuc.append(m.group(1))
+        if not sonuc:
+            for m in re.finditer(r'"murl":"(.*?)"', r.text):
+                sonuc.append(m.group(1))
+        print("Bulunan resim:", len(sonuc))
     except Exception as e:
-        print("Resim arama hata:", e)
-        return []
+        print("Bing hata:", e)
+    return sonuc
 
 def logo_bul(takim):
     for sorgu in [takim + " logo png", takim + " voleybol logo", takim + " spor kulübü logo"]:
@@ -159,7 +162,7 @@ def kapak_uret(lig, grup, takim, logo):
     img = Image.new("RGB", (W, H), (255, 255, 255))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, W, 90], fill=(232, 93, 4))
-    d.text((40, 25), "MANŞET TV", font=font_yukle(42), fill=(255, 255, 255))
+    d.text((40, 25), "2. LİG PANORAMASI", font=font_yukle(42), fill=(255, 255, 255))
     d.text((W - 520, 32), "ALTYAPI VOLEYBOLUNUN SESİ", font=font_yukle(28), fill=(255, 255, 255))
     if logo:
         logo = logo.copy()
