@@ -13,45 +13,17 @@ WP_URL = os.environ.get("WP_URL", "").rstrip("/")
 WP_USER = os.environ.get("WP_USER", "")
 WP_PASS = os.environ.get("WP_APP_PASSWORD", "")
 
-HOCALAR = {"【entity-BEŞİKTAŞ¦canonical_name=BEŞİKTAŞ】": "Mustafa Alkan"}
-KISA = {}
-KISA["【entity-BEŞİKTAŞ¦canonical_name=BEŞİKTAŞ】"] = "Beşiktaş"
-KISA["ÜNSPED"] = "Ünsped"
-KISA["BAYRAMPAŞA"] = "Bayrampaşa Belediye"
-KISA["DİNAMO"] = "Dinamo Spor"
+HOCALAR = {"BEŞİKTAŞ": "Mustafa Alkan"}
+KISA = {"BEŞİKTAŞ": "Beşiktaş", "ÜNSPED": "Ünsped", "BAYRAMPAŞA": "Bayrampaşa Belediye", "DİNAMO": "Dinamo Spor"}
 
-BN = []
-BN.append("{takim} durdurulamıyor! {grup}. Grup'ta namağlup lider")
-BN.append("{grup}. Grup'u domine ediyor: {takim} namağlup zirvede")
-BN.append("Kimse {takim}'i yenemiyor! {grup}. Grup'ta fırtına")
-BN.append("{takim} zirveyi bırakmıyor, namağlup lider")
-BN.append("{grup}. Grup'ta {takim} farkı sürüyor")
+BN = ["{takim} durdurulamıyor! {grup}. Grup'ta namağlup lider", "{grup}. Grup'u domine ediyor: {takim} namağlup zirvede", "Kimse {takim}'i yenemiyor! {grup}. Grup'ta fırtına esiyor", "{takim} zirveyi bırakmıyor, {grup}. Grup'ta namağlup lider", "{grup}. Grup'ta {takim} farkı: namağlup liderlik sürüyor"]
+BH = ["{hoca}'ın öğrencileri {grup}. Grup'u domine ediyor", "{hoca} yönetimindeki {takim}, {grup}. Grup'ta zirvede", "{grup}. Grup'ta {hoca} farkı: {takim} lider"]
+B0 = ["Zirvenin sahibi değişmedi: {takim}", "{grup}. Grup'ta liderlik koltuğunda {takim} oturuyor", "{takim} farkı açıyor, {grup}. Grup'ta liderliğini koruyor", "{grup}. Grup'ta {takim} zirvede tek başına", "Lider {takim}, {grup}. Grup'ta yoluna devam ediyor"]
 
-BH = []
-BH.append("{hoca}'ın öğrencileri {grup}. Grup'u domine ediyor")
-BH.append("{hoca} yönetimindeki {takim} zirvede")
-BH.append("{grup}. Grup'ta {hoca} farkı: {takim} lider")
-
-B0 = []
-B0.append("Zirvenin sahibi değişmedi: {takim}")
-B0.append("{grup}. Grup'ta lider {takim}")
-B0.append("{takim} farkı açıyor, liderliği koruyor")
-B0.append("{grup}. Grup'ta {takim} zirvede tek başına")
-B0.append("Lider {takim} yoluna devam ediyor")
-
-LEAGUES = []
-LEAGUES.append({
-    "name": "Kadınlar 2. Ligi",
-    "slug": "kadinlar-2-ligi",
-    "url": "https://tvf.org.tr/lig/kadinlar-2-ligi?sekme=puan-durumu",
-    "groups": [1, 2, 3, 4],
-})
-LEAGUES.append({
-    "name": "Erkekler 2. Ligi",
-    "slug": "erkekler-2-lig",
-    "url": "https://tvf.org.tr/lig/erkekler-2-ligi?sekme=puan-durumu",
-    "groups": [2],
-})
+LEAGUES = [
+    {"name": "Kadınlar 2. Ligi", "slug": "kadinlar-2-ligi", "url": "https://tvf.org.tr/lig/kadinlar-2-ligi?sekme=puan-durumu", "groups": [1, 2, 3, 4]},
+    {"name": "Erkekler 2. Ligi", "slug": "erkekler-2-lig", "url": "https://tvf.org.tr/lig/erkekler-2-ligi?sekme=puan-durumu", "groups": [2]},
+]
 
 def clean(t):
     return re.sub(r"\s+", " ", t or "").strip()
@@ -67,13 +39,9 @@ def kisa_ad(takim):
     return takim.title()
 
 def wp_get(path, params=None):
-    urls = []
-    urls.append(WP_URL + "/wp-json/" + path)
-    urls.append(WP_URL + "/?rest_route=/" + path)
-    for u in urls:
+    for u in [WP_URL + "/wp-json/" + path, WP_URL + "/?rest_route=/" + path]:
         try:
-            r = requests.get(u, params=params,
-                             auth=(WP_USER, WP_PASS), timeout=30)
+            r = requests.get(u, params=params, auth=(WP_USER, WP_PASS), timeout=30)
             if r.status_code == 200:
                 return r.json()
         except Exception as e:
@@ -81,13 +49,9 @@ def wp_get(path, params=None):
     return None
 
 def wp_post(path, data):
-    urls = []
-    urls.append(WP_URL + "/wp-json/" + path)
-    urls.append(WP_URL + "/?rest_route=/" + path)
-    for u in urls:
+    for u in [WP_URL + "/wp-json/" + path, WP_URL + "/?rest_route=/" + path]:
         try:
-            r = requests.post(u, json=data,
-                              auth=(WP_USER, WP_PASS), timeout=30)
+            r = requests.post(u, json=data, auth=(WP_USER, WP_PASS), timeout=30)
             print("WP POST:", r.status_code)
             if r.status_code in [200, 201]:
                 return r
@@ -98,16 +62,13 @@ def wp_post(path, data):
 
 def get_cat_id(slug):
     d = wp_get("wp/v2/categories", {"slug": slug})
-    if isinstance(d, list) and d:
-        return d[0]["id"]
-    return None
+    return d[0]["id"] if isinstance(d, list) and d else None
 
 def already_published(title):
     d = wp_get("wp/v2/posts", {"search": title, "per_page": 20})
     if isinstance(d, list):
         for p in d:
-            raw = p.get("title", {}).get("rendered", "")
-            t = clean(re.sub(r"<[^>]+>", "", raw))
+            t = clean(re.sub(r"<[^>]+>", "", p.get("title", {}).get("rendered", "")))
             if t == title:
                 return True
     return False
@@ -119,17 +80,9 @@ def tablo_oku(html):
         return []
     out = []
     for tr in table.find_all("tr")[1:]:
-        cells = tr.find_all(["td", "th"])
-        tds = [clean(c.get_text()) for c in cells]
-        if len(tds) < 6:
-            continue
-        row = {}
-        row["takim"] = tds[1]
-        row["o"] = tds[2]
-        row["g"] = tds[3]
-        row["m"] = tds[4]
-        row["p"] = tds[5]
-        out.append(row)
+        tds = [clean(c.get_text()) for c in tr.find_all(["td", "th"])]
+        if len(tds) >= 6:
+            out.append({"takim": tds[1], "o": tds[2], "g": tds[3], "m": tds[4], "p": tds[5]})
     return out
 
 def gruplari_cek(url, groups):
@@ -142,8 +95,7 @@ def gruplari_cek(url, groups):
         for gi in groups:
             try:
                 if gi != 1:
-                    sel = pg.locator("select").first
-                    sel.select_option(str(gi), timeout=5000)
+                    pg.locator("select").first.select_option(str(gi), timeout=5000)
                     pg.wait_for_timeout(2500)
                 rows = tablo_oku(pg.content())
                 if rows:
@@ -163,67 +115,43 @@ def hoca_bul(takim):
 
 def baslik_sec(grup, takim, hoca, namaglup):
     hafta = tr_now().isocalendar()[1]
-    if namaglup:
-        havuz = BN + (BH if hoca else [])
-    else:
-        havuz = B0 + (BH if hoca else [])
-    s = havuz[(grup + hafta) % len(havuz)]
-    return s.format(takim=takim, grup=grup, hoca=hoca)
+    havuz = (BN if namaglup else B0) + (BH if hoca else [])
+    return havuz[(grup + hafta) % len(havuz)].format(takim=takim, grup=grup, hoca=hoca)
 
 def resim_ara(sorgu):
     headers = {"User-Agent": "Mozilla/5.0"}
     try:
-        u = "https://duckduckgo.com/?q="
-        u = u + quote(sorgu) + "&iax=images&ia=images"
-        r = requests.get(u, headers=headers, timeout=20)
+        r = requests.get("https://duckduckgo.com/?q=" + quote(sorgu) + "&iax=images&ia=images", headers=headers, timeout=20)
         m = re.search(r"vqd=([\d-]+)", r.text)
         if not m:
-            print("Token yok")
             return []
-        params = {}
-        params["l"] = "tr-tr"
-        params["o"] = "json"
-        params["q"] = sorgu
-        params["vqd"] = m.group(1)
-        params["f"] = ",,,"
-        params["p"] = "1"
-        r2 = requests.get("https://duckduckgo.com/i.js",
-                          params=params, headers=headers, timeout=20)
-        sonuc = []
-        for x in r2.json().get("results", []):
-            sonuc.append(x.get("image", ""))
-        return sonuc
+        params = {"l": "tr-tr", "o": "json", "q": sorgu, "vqd": m.group(1), "f": ",,,", "p": "1"}
+        r2 = requests.get("https://duckduckgo.com/i.js", params=params, headers=headers, timeout=20)
+        return [x.get("image", "") for x in r2.json().get("results", [])]
     except Exception as e:
         print("Resim arama hata:", e)
         return []
 
 def logo_bul(takim):
-    sorgular = []
-    sorgular.append(takim + " logo png")
-    sorgular.append(takim + " voleybol logo")
-    sorgular.append(takim + " spor kulübü logo")
-    for sorgu in sorgular:
+    for sorgu in [takim + " logo png", takim + " voleybol logo", takim + " spor kulübü logo"]:
         for u in resim_ara(sorgu)[:8]:
             if not u:
                 continue
             try:
-                hdr = {"User-Agent": "Mozilla/5.0"}
-                ir = requests.get(u, headers=hdr, timeout=15)
-                img = Image.open(io.BytesIO(ir.content))
-                img = img.convert("RGBA")
+                ir = requests.get(u, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+                img = Image.open(io.BytesIO(ir.content)).convert("RGBA")
                 if img.width >= 80 and img.height >= 80:
-                    print("Logo bulundu:", sorgu)
+                    print("Logo bulundu:", sorgu, u)
                     return img
-            except:
+            except Exception:
                 continue
     print("Logo bulunamadı:", takim)
     return None
 
 def font_yukle(boyut):
-    yol = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
     try:
-        return ImageFont.truetype(yol, boyut)
-    except:
+        return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", boyut)
+    except Exception:
         return ImageFont.load_default()
 
 def kapak_uret(lig, grup, takim, logo):
@@ -232,22 +160,86 @@ def kapak_uret(lig, grup, takim, logo):
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, W, 90], fill=(232, 93, 4))
     d.rectangle([0, H - 70, W, H], fill=(30, 30, 30))
-    d.text((40, 25), "MANŞET TV",
-           font=font_yukle(42), fill=(255, 255, 255))
-    d.text((40, H - 52), "ALTYAPI VOLEYBOLUNUN SESİ",
-           font=font_yukle(30), fill=(255, 255, 255))
+    d.text((40, 25), "MANŞET TV", font=font_yukle(42), fill=(255, 255, 255))
+    d.text((40, H - 52), "ALTYAPI VOLEYBOLUNUN SESİ", font=font_yukle(30), fill=(255, 255, 255))
     if logo:
         logo = logo.copy()
         logo.thumbnail((400, 400))
         img.paste(logo, (70, 140), logo)
     x = 540
-    bas = str(grup) + ". GRUP LİDERİ"
-    d.text((x, 160), bas, font=font_yukle(54), fill=(232, 93, 4))
+    d.text((x, 160), str(grup) + ". GRUP LİDERİ", font=font_yukle(54), fill=(232, 93, 4))
     boyut = 64
-    while boyut > 28:
-        f = font_yukle(boyut)
-        if d.textlength(takim.upper(), font=f) <= W - x - 40:
-            break
+    while boyut > 28 and d.textlength(takim.upper(), font=font_yukle(boyut)) > W - x - 40:
         boyut -= 4
-    d.text((x, 240), takim.upper(),
-           font=font_yukle
+    d.text((x, 240), takim.upper(), font=font_yukle(boyut), fill=(30, 30, 30))
+    d.text((x, 335), lig, font=font_yukle(40), fill=(90, 90, 90))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+def medya_yukle(png, dosya):
+    hdr = {"Content-Disposition": 'attachment; filename="' + dosya + '"', "Content-Type": "image/png"}
+    for u in [WP_URL + "/wp-json/wp/v2/media", WP_URL + "/?rest_route=/wp/v2/media"]:
+        try:
+            r = requests.post(u, data=png, headers=hdr, auth=(WP_USER, WP_PASS), timeout=60)
+            print("Medya yükle:", r.status_code)
+            if r.status_code in [200, 201]:
+                return r.json().get("id")
+            print(r.text[:300])
+        except Exception as e:
+            print("Medya hata:", e)
+    return None
+
+def haber_yap(league, grup, rows):
+    lider = rows[0]
+    ikinci = rows[1] if len(rows) > 1 else None
+    takim = kisa_ad(lider["takim"])
+    hoca = hoca_bul(lider["takim"])
+    fark = 0
+    if ikinci:
+        try:
+            fark = int(lider["p"]) - int(ikinci["p"])
+        except Exception:
+            fark = 0
+    baslik = baslik_sec(grup, takim, hoca, lider["m"] == "0")
+    lig = league["name"]
+    h = "<h2>" + lig + " " + str(grup) + ". Grup</h2>"
+    h += "<p>" + lig + " " + str(grup) + ". Grup'ta "
+    if hoca:
+        h += hoca + " yönetimindeki "
+    h += takim + ", oynadığı " + lider["o"] + " maçta " + lider["g"] + " galibiyet alarak " + lider["p"] + " puanla liderliğini sürdürüyor.</p>"
+    if lider["m"] == "0":
+        h += "<p>İstanbul temsilcisi, bu sezon henüz mağlubiyet yüzü görmedi.</p>"
+    if ikinci:
+        h += "<p>" + takim + ", en yakın takipçisi " + kisa_ad(ikinci["takim"]) + " takımının " + str(fark) + " puan önünde zirvede yer alıyor.</p>"
+    h += "<p><i>Kaynak: TVF</i></p>"
+    return baslik, h, takim
+
+def publish(league, grup, title, html, takim):
+    if already_published(title):
+        print("Zaten var:", title)
+        return
+    logo = logo_bul(takim)
+    kapak = kapak_uret(league["name"], grup, takim, logo)
+    dosya = re.sub(r"[^a-z0-9]+", "-", takim.lower()) + "-lider.png"
+    media_id = medya_yukle(kapak, dosya)
+    data = {"title": title, "content": html, "status": "publish"}
+    cid = get_cat_id(league["slug"])
+    if cid:
+        data["categories"] = [cid]
+    if media_id:
+        data["featured_media"] = media_id
+    if wp_post("wp/v2/posts", data) is not None:
+        print("BAŞARILI:", title)
+
+def main():
+    print("Tarih:", tr_now().strftime("%d.%m.%Y"))
+    for league in LEAGUES:
+        gruplar = gruplari_cek(league["url"], league["groups"])
+        for grup, rows in gruplar.items():
+            title, html, takim = haber_yap(league, grup, rows)
+            print(title)
+            publish(league, grup, title, html, takim)
+
+if __name__ == "__main__":
+    main()
