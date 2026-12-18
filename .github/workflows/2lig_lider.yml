@@ -1,0 +1,30 @@
+name: 2. Lig Lider Haberleri
+
+on:
+  schedule:
+    # Salı 10:00 İstanbul = 07:00 UTC
+    - cron: '0 7 * * 2'
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Paketleri kur
+        run: |
+          pip install requests playwright beautifulsoup4 pillow
+          playwright install chromium --with-deps
+
+      - name: Lider Haberlerini Bas
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+        run: python manset_2lig_lider_robot.py
