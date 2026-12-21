@@ -13,17 +13,8 @@ WP_URL = os.environ.get("WP_URL", "").rstrip("/")
 WP_USER = os.environ.get("WP_USER", "")
 WP_PASS = os.environ.get("WP_APP_PASSWORD", "")
 
-HOCALAR = {"【entity-BEŞİKTAŞ¦canonical_name=BEŞİKTAŞ】": "Mustafa Alkan"}
-KISA = {"【entity-BEŞİKTAŞ¦canonical_name=BEŞİKTAŞ】": "Beşiktaş", "ÜNSPED": "Ünsped", "BAYRAMPAŞA": "Bayrampaşa Belediye", "DİNAMO": "Dinamo Spor", "ESENLER": "Esenler Belediye"}
-
-# Hazır kapaklar: takım adı geçerse bu görsel kullanılır
-KAPAKLAR = {
-    "【entity-BEŞİKTAŞ¦canonical_name=BEŞİKTAŞ】": 645,
-    "ÜNSPED": 646,
-    "BAYRAMPAŞA": 647,
-    "DİNAMO": 648,
-    "ESENLER": 649,
-}
+HOCALAR = {"BEŞİKTAŞ": "Mustafa Alkan"}
+KISA = {"BEŞİKTAŞ": "Beşiktaş", "ÜNSPED": "Ünsped", "BAYRAMPAŞA": "Bayrampaşa Belediye", "DİNAMO": "Dinamo Spor"}
 
 BN = ["{takim} durdurulamıyor! {grup}. Grup'ta namağlup lider", "{grup}. Grup'u domine ediyor: {takim} namağlup zirvede", "Kimse {takim}'i yenemiyor! {grup}. Grup'ta fırtına esiyor", "{takim} zirveyi bırakmıyor, {grup}. Grup'ta namağlup lider", "{grup}. Grup'ta {takim} farkı: namağlup liderlik sürüyor"]
 BH = ["{hoca}'ın öğrencileri {grup}. Grup'u domine ediyor", "{hoca} yönetimindeki {takim}, {grup}. Grup'ta zirvede", "{grup}. Grup'ta {hoca} farkı: {takim} lider"]
@@ -46,14 +37,6 @@ def kisa_ad(takim):
         if k in up:
             return v
     return takim.title()
-
-def hazir_kapak(takim):
-    up = takim.upper()
-    for k, v in KAPAKLAR.items():
-        if k in up:
-            print("Hazır kapak kullanılıyor:", takim, v)
-            return v
-    return None
 
 def wp_get(path, params=None):
     for u in [WP_URL + "/wp-json/" + path, WP_URL + "/?rest_route=/" + path]:
@@ -136,21 +119,18 @@ def baslik_sec(grup, takim, hoca, namaglup):
     return havuz[(grup + hafta) % len(havuz)].format(takim=takim, grup=grup, hoca=hoca)
 
 def resim_ara(sorgu):
-    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
-    sonuc = []
+    headers = {"User-Agent": "Mozilla/5.0"}
     try:
-        u = "https://www.bing.com/images/search?q=" + quote(sorgu)
-        r = requests.get(u, headers=headers, timeout=20)
-        print("Bing durum:", r.status_code, sorgu)
-        for m in re.finditer(r'murl&quot;:&quot;(.*?)&quot;', r.text):
-            sonuc.append(m.group(1))
-        if not sonuc:
-            for m in re.finditer(r'"murl":"(.*?)"', r.text):
-                sonuc.append(m.group(1))
-        print("Bulunan resim:", len(sonuc))
+        r = requests.get("https://duckduckgo.com/?q=" + quote(sorgu) + "&iax=images&ia=images", headers=headers, timeout=20)
+        m = re.search(r"vqd=([\d-]+)", r.text)
+        if not m:
+            return []
+        params = {"l": "tr-tr", "o": "json", "q": sorgu, "vqd": m.group(1), "f": ",,,", "p": "1"}
+        r2 = requests.get("https://duckduckgo.com/i.js", params=params, headers=headers, timeout=20)
+        return [x.get("image", "") for x in r2.json().get("results", [])]
     except Exception as e:
-        print("Bing hata:", e)
-    return sonuc
+        print("Resim arama hata:", e)
+        return []
 
 def logo_bul(takim):
     for sorgu in [takim + " logo png", takim + " voleybol logo", takim + " spor kulübü logo"]:
@@ -179,7 +159,7 @@ def kapak_uret(lig, grup, takim, logo):
     img = Image.new("RGB", (W, H), (255, 255, 255))
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, W, 90], fill=(232, 93, 4))
-    d.text((40, 25), "2. LİG PANORAMASI", font=font_yukle(42), fill=(255, 255, 255))
+    d.text((40, 25), "MANŞET TV", font=font_yukle(42), fill=(255, 255, 255))
     d.text((W - 520, 32), "ALTYAPI VOLEYBOLUNUN SESİ", font=font_yukle(28), fill=(255, 255, 255))
     if logo:
         logo = logo.copy()
@@ -231,19 +211,17 @@ def haber_yap(league, grup, rows):
         h += "<p>İstanbul temsilcisi, bu sezon henüz mağlubiyet yüzü görmedi.</p>"
     if ikinci:
         h += "<p>" + takim + ", en yakın takipçisi " + kisa_ad(ikinci["takim"]) + " takımının " + str(fark) + " puan önünde zirvede yer alıyor.</p>"
-    h += "<p><i>Kaynak: 【entity-TVF¦canonical_name=TVF】</i></p>"
+    h += "<p><i>Kaynak: TVF</i></p>"
     return baslik, h, takim
 
 def publish(league, grup, title, html, takim):
     if already_published(title):
         print("Zaten var:", title)
         return
-    media_id = hazir_kapak(takim)
-    if not media_id:
-        logo = logo_bul(takim)
-        kapak = kapak_uret(league["name"], grup, takim, logo)
-        dosya = re.sub(r"[^a-z0-9]+", "-", takim.lower()) + "-lider.png"
-        media_id = medya_yukle(kapak, dosya)
+    logo = logo_bul(takim)
+    kapak = kapak_uret(league["name"], grup, takim, logo)
+    dosya = re.sub(r"[^a-z0-9]+", "-", takim.lower()) + "-lider.png"
+    media_id = medya_yukle(kapak, dosya)
     data = {"title": title, "content": html, "status": "publish"}
     cid = get_cat_id(league["slug"])
     if cid:
@@ -262,5 +240,5 @@ def main():
             print(title)
             publish(league, grup, title, html, takim)
 
-if _name_ == "_main_":
+if __name__ == "__main__":
     main()
