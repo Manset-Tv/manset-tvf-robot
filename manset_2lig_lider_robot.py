@@ -113,7 +113,7 @@ def gruplari_cek(url, groups):
             try:
                 if gi != 1:
                     pg.locator("select").first.select_option(str(gi), timeout=5000)
-pg.wait_for_timeout(2500)
+                    pg.wait_for_timeout(2500)
                 rows = tablo_oku(pg.content())
                 if rows:
                     sonuc[gi] = rows
