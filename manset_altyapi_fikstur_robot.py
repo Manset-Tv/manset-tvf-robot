@@ -117,20 +117,9 @@ def build_html(lig_adi, hafta, kategoriler, maclar):
 def wp_headers():
     return {"Authorization":"Basic "+base64.b64encode(f"{WP_USER}:{WP_PASS}".encode()).decode(),"Content-Type":"application/json"}
 
-def wp_istek(method, path, **kw):
-    # Once /wp-json/, olmazsa /?rest_route=/ yedegi (sade kalici baglanti)
-    son = None
-    for u in [f"{WP_URL}/wp-json/{path}", f"{WP_URL}/?rest_route=/{path}"]:
-        r = requests.request(method, u, headers=wp_headers(), timeout=30, **kw)
-        print(method, u, r.status_code)
-        if r.status_code != 404:
-            return r
-        son = r
-    return son
-
 def kategori_id():
     try:
-        r = wp_istek("GET","wp/v2/categories", params={"slug":CATEGORY_SLUG})
+        r = requests.get(f"{WP_URL}/wp-json/wp/v2/categories", params={"slug":CATEGORY_SLUG}, headers=wp_headers(), timeout=30)
         d = r.json()
         if isinstance(d,list) and d: return d[0]["id"]
     except Exception as ex: print("Kategori bulunamadi:", ex)
@@ -138,7 +127,7 @@ def kategori_id():
 
 def zaten_var(baslik):
     try:
-        r = wp_istek("GET","wp/v2/posts", params={"search":baslik,"per_page":20,"status":"publish,future,draft"})
+        r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts", params={"search":baslik,"per_page":20,"status":"publish,future,draft"}, headers=wp_headers(), timeout=30)
         for p in r.json():
             t = re.sub(r"<[^>]+>","",p.get("title",{}).get("rendered","")).strip()
             if t == baslik: return True
@@ -164,7 +153,7 @@ def main():
             print("ZATEN VAR, atlandi:", baslik); continue
         payload = {"title":baslik,"content":icerik,"status":"publish","featured_media":kapak}
         if cat: payload["categories"] = [cat]
-        r = wp_istek("POST","wp/v2/posts", json=payload)
+        r = requests.post(f"{WP_URL}/wp-json/wp/v2/posts", json=payload, headers=wp_headers(), timeout=30)
         print("WP cevap:", r.status_code, r.text[:300] if r.status_code not in (200,201) else r.json().get("link"))
 
 if __name__ == "__main__":
