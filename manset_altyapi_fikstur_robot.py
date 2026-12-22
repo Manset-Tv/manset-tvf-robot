@@ -4,7 +4,7 @@ Her cuma 12.30 (TR) calisir. Kaynak sayfadaki EN USTTEKI (en yeni) HAFTA
 Excel'ini alir, 5 ayri fikstur haberi basar. Maci olmayan ligde haber basmaz.
 Ayni baslik zaten varsa tekrar basmaz.
 """
-import os, re, io, html, pathlib, datetime, requests, base64
+import os, re, io, html, datetime, requests, base64
 from zoneinfo import ZoneInfo
 import openpyxl
 
@@ -59,8 +59,7 @@ def download_excel():
             const lst = matches[0];  // en ustteki = en yeni hafta
             const m = (lst.textContent||'').match(/\\b\\d{1,2}\\s*HAFTA\\b/i);
             const gv = (sel) => { const el = lst.querySelector(sel); return el ? el.value : ''; };
-            const tum = Array.from(document.querySelectorAll('input[id*="hfDosyaadi"]')).map(e=>e.value).filter(v=>v);
-            return { hafta: m ? m[0] : '', sira: lists.indexOf(lst), dosyaadi: gv('input[id*="hfDosyaadi"]') || tum[0] || '', dosyayolu: gv('input[id*="hfDosyayolu"]'), tumDosyalar: tum.slice(0,5) };
+            return { hafta: m ? m[0] : '', dosyaadi: gv('input[id*="hfDosyaadi"]'), dosyayolu: gv('input[id*="hfDosyayolu"]') };
         }""")
         print("Secilen kart:", info)
         data = None
@@ -72,20 +71,8 @@ def download_excel():
             body = resp.body()
             print("Direkt indirme:", resp.status, len(body))
             if len(body) > 100 and body[:2] == b"PK": data = body
-        if data is None:
-            try:
-                print("Yedek: kartin indirme butonuna tiklaniyor, sira:", (info or {}).get("sira"))
-                btn = page.locator('.dokuman-list, .dokuman-box').nth((info or {}).get("sira",0)).locator('input[type="image"], a, button').first
-                with page.expect_download(timeout=30000) as dl_info:
-                    btn.click(timeout=10000)
-                dl = dl_info.value
-                b = pathlib.Path(dl.path()).read_bytes()
-                print("DOWNLOAD:", dl.suggested_filename, len(b))
-                if len(b)>100 and b[:2]==b"PK": data=b
-            except Exception as e:
-                print("Yedek tiklama olmadi:", e)
         browser.close()
-        if data is None: raise RuntimeError(f"Excel alinamadi. Kart: {info}")
+        if data is None: raise RuntimeError("Excel alinamadi")
         return data
 
 def parse_excel(xlsx):
@@ -130,9 +117,20 @@ def build_html(lig_adi, hafta, kategoriler, maclar):
 def wp_headers():
     return {"Authorization":"Basic "+base64.b64encode(f"{WP_USER}:{WP_PASS}".encode()).decode(),"Content-Type":"application/json"}
 
+def wp_istek(method, path, **kw):
+    # Once /wp-json/, olmazsa /?rest_route=/ yedegi (sade kalici baglanti)
+    son = None
+    for u in [f"{WP_URL}/wp-json/{path}", f"{WP_URL}/?rest_route=/{path}"]:
+        r = requests.request(method, u, headers=wp_headers(), timeout=30, **kw)
+        print(method, u, r.status_code)
+        if r.status_code != 404:
+            return r
+        son = r
+    return son
+
 def kategori_id():
     try:
-        r = requests.get(f"{WP_URL}/wp-json/wp/v2/categories", params={"slug":CATEGORY_SLUG}, headers=wp_headers(), timeout=30)
+        r = wp_istek("GET","wp/v2/categories", params={"slug":CATEGORY_SLUG})
         d = r.json()
         if isinstance(d,list) and d: return d[0]["id"]
     except Exception as ex: print("Kategori bulunamadi:", ex)
@@ -140,7 +138,7 @@ def kategori_id():
 
 def zaten_var(baslik):
     try:
-        r = requests.get(f"{WP_URL}/wp-json/wp/v2/posts", params={"search":baslik,"per_page":20,"status":"publish,future,draft"}, headers=wp_headers(), timeout=30)
+        r = wp_istek("GET","wp/v2/posts", params={"search":baslik,"per_page":20,"status":"publish,future,draft"})
         for p in r.json():
             t = re.sub(r"<[^>]+>","",p.get("title",{}).get("rendered","")).strip()
             if t == baslik: return True
@@ -166,7 +164,7 @@ def main():
             print("ZATEN VAR, atlandi:", baslik); continue
         payload = {"title":baslik,"content":icerik,"status":"publish","featured_media":kapak}
         if cat: payload["categories"] = [cat]
-        r = requests.post(f"{WP_URL}/wp-json/wp/v2/posts", json=payload, headers=wp_headers(), timeout=30)
+        r = wp_istek("POST","wp/v2/posts", json=payload)
         print("WP cevap:", r.status_code, r.text[:300] if r.status_code not in (200,201) else r.json().get("link"))
 
 if __name__ == "__main__":
