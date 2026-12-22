@@ -20,4 +20,4 @@ jobs:
           WP_URL: ${{ secrets.WP_URL }}
           WP_USER: ${{ secrets.WP_USER }}
           WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
-        run: python manset_altyapi_fikstur_robot.py
+        run: python manset_fikstur_v3.py
