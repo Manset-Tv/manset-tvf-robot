@@ -2,12 +2,148 @@
   "tarih": "23.12.2026",
   "gruplar": [
     {
+      "kat": "YILDIZ KIZ SÜPER LİG",
+      "maclar": [
+        {
+          "saat": "18.00",
+          "ev": "Eyüpsultan Bld B",
+          "dep": "Vakıfbank A",
+          "skor": ""
+        },
+        {
+          "saat": "18.00",
+          "ev": "Thy B",
+          "dep": "İbb",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Thy A",
+          "dep": "Tuzla Rekor",
+          "skor": ""
+        },
+        {
+          "saat": "20.00",
+          "ev": "Es Voleybol",
+          "dep": "Pegasus",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "KÜÇÜK KIZ SÜPER LİG",
+      "maclar": [
+        {
+          "saat": "18.30",
+          "ev": "Es Voleybol",
+          "dep": "İstanbul Marmara",
+          "skor": ""
+        }
+      ]
+    },
+    {
       "kat": "MİDİ KIZ SÜPER LİG",
       "maclar": [
+        {
+          "saat": "17.00",
+          "ev": "Üç Zirve",
+          "dep": "Es Voleybol",
+          "skor": ""
+        },
         {
           "saat": "18.00",
           "ev": "Çengelköy Anka",
           "dep": "Eczacıbaşı",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "YILDIZ KIZ İSTANBUL LİGİ",
+      "maclar": [
+        {
+          "saat": "18.00",
+          "ev": "Balkan Yeşilbağlar",
+          "dep": "Maç Sayısı",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "KÜÇÜK KIZ İSTANBUL LİGİ",
+      "maclar": [
+        {
+          "saat": "18.00",
+          "ev": "Roberteam A",
+          "dep": "İstanbul Gazi",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Bahçeşehir Voleybol",
+          "dep": "Atakent Atletik",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Kovan",
+          "dep": "Bosna Kartalları",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "MİDİ KIZ İSTANBUL LİGİ",
+      "maclar": [
+        {
+          "saat": "19.30",
+          "ev": "Mavi Yıldızlar B",
+          "dep": "Galatasaray",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "GENÇ KIZ GELİŞİM LİGİ",
+      "maclar": [
+        {
+          "saat": "18.00",
+          "ev": "Avcılar Alsancak",
+          "dep": "Sporist",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Beylikdüzü Beykent",
+          "dep": "Beylikdüzü Voleybol 2021",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "YILDIZ KIZ GELİŞİM LİGİ",
+      "maclar": [
+        {
+          "saat": "19.30",
+          "ev": "Marmara Teknik A",
+          "dep": "Skor Akademi B",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "KÜÇÜK KIZ GELİŞİM LİGİ",
+      "maclar": [
+        {
+          "saat": "18.00",
+          "ev": "Mimar Sinan Koleji",
+          "dep": "Profesyonel Voleybol B",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Balkan Yeşilbağlar A",
+          "dep": "Erenköy Işık",
           "skor": ""
         }
       ]
