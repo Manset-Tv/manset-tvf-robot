@@ -195,7 +195,7 @@ def build_html(target_date, matches):
     tarih_kisa = f"{target_date.day:02d}.{target_date.month:02d}.{target_date.year}"
     grouped = {}
     for m in matches: grouped.setdefault(m["kod"], []).append(m)
-    html = [f"<p><strong>Altyapi Kizlar - {tarih_kisa} Mac Programi</strong></p>"]
+    html = [f"<p><strong>Altyapı Kızlar - {tarih_kisa} Maç Programı</strong></p>"]
     for kod, _ in KIZ:
         if kod not in grouped: continue
         html.append(f"<h2>{CODE_TO_NAME[kod]}</h2>")
@@ -207,7 +207,7 @@ def build_html(target_date, matches):
             gt = f" - {m['grup']} Grubu" if m["grup"] else ""
             html.append(f"<li><strong>{m['saat']}</strong> - {m['ev']} vs {m['dep']}{gt}</li>")
         html.append("</ul>")
-    html.append("<p><em>Kaynak: Istanbul Voleybol Il Temsilciligi Haftalik Mac Programi</em></p>")
+    html.append("<p><em>Kaynak: Istanbul Voleybol Il Temsilciligi Haftalik Maç Programı</em></p>")
     return "\n".join(html), tarih_tr, tarih_kisa
 def wp_headers():
     auth = base64.b64encode(f"{WP_USER}:{WP_APP_PASSWORD}".encode()).decode()
@@ -281,7 +281,7 @@ def main():
     if not matches:
         print("Bugun kiz kategorilerinde mac yok, haber basilmedi."); return
     html, tarih_tr, tarih_kisa = build_html(target, matches)
-    title = f"Altyapi Kizlar - {tarih_kisa} Mac Programi"
+    title = f"Altyapo Kızlar - {tarih_kisa} Maç Programı"
     slug = "altyapi-kizlar-" + tarih_kisa.replace(".", "-") + "-mac-programi"
     old_title = f"{tarih_tr} - Altyapi Kizlar Gunun Maclari"
     publish_to_wp(title, slug, old_title, html, target)
