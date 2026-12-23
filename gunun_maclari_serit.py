@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import requests
@@ -41,18 +42,29 @@ soup = BeautifulSoup(html, "html.parser")
 
 gruplar = {}
 aktif_tarih = ""
+tarih_deseni = re.compile(r"^\d{2}\.\d{2}\.\d{4}$")
+saat_deseni = re.compile(r"^\d{1,2}:\d{2}$")
 
 for tr in soup.find_all("tr"):
     hucreler = [td.get_text(" ", strip=True) for td in tr.find_all(["td", "th"])]
-    if len(hucreler) < 11:
+    if not hucreler:
         continue
-    if hucreler[0]:
+    if tarih_deseni.match(hucreler[0]):
         aktif_tarih = hucreler[0]
     if aktif_tarih != bugun:
         continue
 
-    saat, ev, skor_a, skor_b, dep, kume = hucreler[2], hucreler[3], hucreler[4], hucreler[5], hucreler[6], hucreler[10].upper()
-    if kume not in KATEGORILER or not ev or not dep:
+    kume = next((h.upper() for h in hucreler if h.upper() in KATEGORILER), None)
+    saat_index = next((i for i, h in enumerate(hucreler) if saat_deseni.match(h)), None)
+    if not kume or saat_index is None or saat_index + 4 >= len(hucreler):
+        continue
+
+    saat = hucreler[saat_index]
+    ev = hucreler[saat_index + 1]
+    skor_a = hucreler[saat_index + 2]
+    skor_b = hucreler[saat_index + 3]
+    dep = hucreler[saat_index + 4]
+    if not ev or not dep:
         continue
 
     sira, kat = KATEGORILER[kume]
