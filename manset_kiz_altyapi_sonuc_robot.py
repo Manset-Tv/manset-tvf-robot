@@ -128,7 +128,10 @@ def getres(target):
             continue
         out.append({"kume": kume, "saat": saat, "home": ev, "away": mis, "a": a, "b": bb, "sets": sets, "salon": salon})
     return out
-
+def tr(s):
+    for a, b in {"Genc":"Genç","Yildiz":"Yıldız","Kucuk":"Küçük","Kiz":"Kız","Super":"Süper","Istanbul":"İstanbul","Gelisim":"Gelişim"}.items():
+        s = s.replace(a, b)
+    return s
 def build(res, ts):
     t = "Altyapı Kız - " + ts + " Maç Sonuçları"
     slug = "altyapi-kiz-" + ts.replace(".", "-") + "-mac-sonuclari"
@@ -141,14 +144,14 @@ def build(res, ts):
             g[k] = []
         g[k].append(m)
     for k in sorted(g.keys()):
-        h += "<h3>" + k + "</h3><ul>"
+        h += "<h3>" + tr(k) + "</h3><ul>"
         for m in g[k]:
             h += "<li>" + m["home"] + " " + m["a"] + "-" + m["b"] + " " + m["away"]
             if m["sets"]:
                 h += " - " + m["sets"]
             h += "</li>"
         h += "</ul>"
-    h += "<p><i>Kaynak: Il Temsilciligi</i></p>"
+    h += "<p><i>Kaynak: İl Temsilciliği</i></p>"
     return t, slug, h
 
 def publish(title, slug, html):
