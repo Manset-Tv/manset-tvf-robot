@@ -1,11 +1,11 @@
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import requests
 from bs4 import BeautifulSoup
 
 URL = "https://istanbul.voleyboliltemsilciligi.com/"
-bugun = datetime.now(ZoneInfo("Europe/Istanbul")).strftime("%d.%m.%Y")
+bugun = (datetime.now(ZoneInfo("Europe/Istanbul")) - timedelta(hours=1)).strftime("%d.%m.%Y")
 
 KATEGORILER = {
     "2LK": (1, "2. LİG KADIN"),
