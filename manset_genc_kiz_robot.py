@@ -189,6 +189,10 @@ def parse_girls_for_date(xlsx_list, target_date):
             seen.add(key)
             all_matches.append(m)
     return all_matches
+def tr(s):
+    for a, b in {"Genc":"Genç","Yildiz":"Yıldız","Kucuk":"Küçük","Kiz":"Kız","Super":"Süper","Istanbul":"İstanbul","Gelisim":"Gelişim"}.items():
+        s = s.replace(a, b)
+    return s    
 def build_html(target_date, matches):
     gun_adlari = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"]
     tarih_tr = f"{target_date.day:02d}.{target_date.month:02d}.{target_date.year} {gun_adlari[target_date.weekday()]}"
@@ -198,7 +202,7 @@ def build_html(target_date, matches):
     html = [f"<p><strong>Altyapı Kızlar - {tarih_kisa} Maç Programı</strong></p>"]
     for kod, _ in KIZ:
         if kod not in grouped: continue
-        html.append(f"<h2>{CODE_TO_NAME[kod]}</h2>")
+        html.append(f"<h2>{tr(CODE_TO_NAME[kod])}</h2>")
         lst = sorted(grouped[kod], key=lambda x: (x["salon"], x["saat"])); cur = None
         for m in lst:
             if m["salon"] != cur:
@@ -207,7 +211,7 @@ def build_html(target_date, matches):
             gt = f" - {m['grup']} Grubu" if m["grup"] else ""
             html.append(f"<li><strong>{m['saat']}</strong> - {m['ev']} vs {m['dep']}{gt}</li>")
         html.append("</ul>")
-    html.append("<p><em>Kaynak: Istanbul Voleybol Il Temsilciligi Haftalik Maç Programı</em></p>")
+    html.append("<p><em>Kaynak: İstanbul Voleybol İl Temsilciliği Haftalık Maç Programı</em></p>")
     return "\n".join(html), tarih_tr, tarih_kisa
 def wp_headers():
     auth = base64.b64encode(f"{WP_USER}:{WP_APP_PASSWORD}".encode()).decode()
