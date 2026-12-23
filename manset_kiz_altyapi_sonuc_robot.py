@@ -130,10 +130,10 @@ def getres(target):
     return out
 
 def build(res, ts):
-    t = "Altyapi Kiz - " + ts + " Mac Sonuclari"
+    t = "Altyapı Kız - " + ts + " Maç Sonuçları"
     slug = "altyapi-kiz-" + ts.replace(".", "-") + "-mac-sonuclari"
     h = "<h2>" + ts + "</h2>"
-    h += "<p>Bugun oynanan altyapi kiz maclari:</p>"
+    h += "<p>Bugün oynanan altyapı kız maçları:</p>"
     g = {}
     for m in res:
         k = m["kume"]
