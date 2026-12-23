@@ -1,105 +1,37 @@
 {
-  "tarih": "23.12.2026",
+  "tarih": "24.12.2026",
   "gruplar": [
+    {
+      "kat": "GENÇ KIZ SÜPER LİG",
+      "maclar": [
+        {
+          "saat": "18.00",
+          "ev": "Yeşilyurt",
+          "dep": "Bizimkent Voleybol",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Galatasaray",
+          "dep": "Fenerbahçe",
+          "skor": ""
+        }
+      ]
+    },
     {
       "kat": "YILDIZ KIZ SÜPER LİG",
       "maclar": [
         {
           "saat": "18.00",
-          "ev": "Eyüpsultan Bld B",
-          "dep": "Vakıfbank A",
-          "skor": "0-3"
-        },
-        {
-          "saat": "18.00",
-          "ev": "Thy B",
-          "dep": "İbb",
-          "skor": "1-3"
+          "ev": "Vakıfbank B",
+          "dep": "Olimpia 2017",
+          "skor": ""
         },
         {
           "saat": "19.30",
-          "ev": "Thy A",
-          "dep": "Tuzla Rekor",
-          "skor": "3-0"
-        },
-        {
-          "saat": "20.00",
-          "ev": "Es Voleybol",
-          "dep": "Pegasus",
-          "skor": "3-0"
-        }
-      ]
-    },
-    {
-      "kat": "KÜÇÜK KIZ SÜPER LİG",
-      "maclar": [
-        {
-          "saat": "18.30",
-          "ev": "Es Voleybol",
-          "dep": "İstanbul Marmara",
-          "skor": "3-0"
-        }
-      ]
-    },
-    {
-      "kat": "MİDİ KIZ SÜPER LİG",
-      "maclar": [
-        {
-          "saat": "17.00",
-          "ev": "Üç Zirve",
-          "dep": "Es Voleybol",
-          "skor": "0-3"
-        },
-        {
-          "saat": "18.00",
-          "ev": "Çengelköy Anka",
-          "dep": "Eczacıbaşı",
-          "skor": "0-3"
-        }
-      ]
-    },
-    {
-      "kat": "YILDIZ KIZ İSTANBUL LİGİ",
-      "maclar": [
-        {
-          "saat": "18.00",
-          "ev": "Balkan Yeşilbağlar",
-          "dep": "Maç Sayısı",
-          "skor": "3-0"
-        }
-      ]
-    },
-    {
-      "kat": "KÜÇÜK KIZ İSTANBUL LİGİ",
-      "maclar": [
-        {
-          "saat": "18.00",
-          "ev": "Roberteam A",
-          "dep": "İstanbul Gazi",
-          "skor": "3-0"
-        },
-        {
-          "saat": "19.30",
-          "ev": "Bahçeşehir Voleybol",
-          "dep": "Atakent Atletik",
-          "skor": "3-2"
-        },
-        {
-          "saat": "19.30",
-          "ev": "Kovan",
-          "dep": "Bosna Kartalları",
-          "skor": "3-1"
-        }
-      ]
-    },
-    {
-      "kat": "MİDİ KIZ İSTANBUL LİGİ",
-      "maclar": [
-        {
-          "saat": "19.30",
-          "ev": "Mavi Yıldızlar B",
-          "dep": "Galatasaray",
-          "skor": "3-0"
+          "ev": "Başakşehir Bld",
+          "dep": "Sarıyer Bld",
+          "skor": ""
         }
       ]
     },
@@ -108,26 +40,15 @@
       "maclar": [
         {
           "saat": "18.00",
-          "ev": "Avcılar Alsancak",
-          "dep": "Sporist",
-          "skor": "1-2"
+          "ev": "Avcılar Tanyıldızı",
+          "dep": "Silivrispor",
+          "skor": ""
         },
         {
           "saat": "19.30",
-          "ev": "Beylikdüzü Beykent",
-          "dep": "Beylikdüzü Voleybol 2021",
-          "skor": "1-2"
-        }
-      ]
-    },
-    {
-      "kat": "YILDIZ KIZ GELİŞİM LİGİ",
-      "maclar": [
-        {
-          "saat": "19.30",
-          "ev": "Marmara Teknik A",
-          "dep": "Skor Akademi B",
-          "skor": "3-0"
+          "ev": "Avcılar Yankı",
+          "dep": "Arnavutköy Bld",
+          "skor": ""
         }
       ]
     },
@@ -136,15 +57,51 @@
       "maclar": [
         {
           "saat": "18.00",
-          "ev": "Mimar Sinan Koleji",
-          "dep": "Profesyonel Voleybol B",
-          "skor": "3-0"
+          "ev": "Altınyıldız A",
+          "dep": "Üç Zirve B",
+          "skor": ""
+        },
+        {
+          "saat": "18.00",
+          "ev": "Ayka Yetenek",
+          "dep": "Zeytinburnu 100. Yıl",
+          "skor": ""
+        },
+        {
+          "saat": "18.00",
+          "ev": "Yegem B",
+          "dep": "Nova B",
+          "skor": ""
+        },
+        {
+          "saat": "18.00",
+          "ev": "Atayıldız A",
+          "dep": "Fly B",
+          "skor": ""
         },
         {
           "saat": "19.30",
-          "ev": "Balkan Yeşilbağlar A",
-          "dep": "Erenköy Işık",
-          "skor": "3-0"
+          "ev": "Altıneller",
+          "dep": "Bayrampaşa Erez",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Güzel Yaşam",
+          "dep": "Bağcılar Evren A",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Yegem A",
+          "dep": "Nova A",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Atayıldız B",
+          "dep": "Bal Sk",
+          "skor": ""
         }
       ]
     }
