@@ -129,7 +129,10 @@ def getres(target):
         if r:
             out.append(r)
     return out
-
+def tr(s):
+    for a, b in {"Genc":"Genç","Yildiz":"Yıldız","Kucuk":"Küçük","Kiz":"Kız","Super":"Süper","Istanbul":"İstanbul","Gelisim":"Gelişim"}.items():
+        s = s.replace(a, b)
+    return s
 def build(res, ts):
     t = "Altyapı Erkek - " + ts + " Maç Programı"
     slug = "altyapi-erkek-" + ts.replace(".", "-") + "-mac-programi"
@@ -142,7 +145,7 @@ def build(res, ts):
             g[k] = []
         g[k].append(m)
     for k in sorted(g.keys()):
-        h += "<h3>" + k + "</h3><ul>"
+        h += "<h3>" + tr(k) + "</h3><ul>"
         for m in g[k]:
             h += "<li>" + m["saat"] + " - <b>"
             h += m["home"] + "</b> vs <b>" + m["away"]
