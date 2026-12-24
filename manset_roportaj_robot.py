@@ -1,5 +1,6 @@
 import json
 import os
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -10,13 +11,25 @@ def sadelestir(metin):
     degisim = str.maketrans("çğışöüÇĞİŞÖÜ", "cgisouCGISOU")
     return (metin or "").translate(degisim).lower()
 
-def main():
-    alanlar = "id,caption,media_type,media_product_type,permalink,thumbnail_url,media_url,timestamp"
-    adres = "https://graph.instagram.com/me/media?" + urllib.parse.urlencode(
+def getir(yol, alanlar):
+    adres = "https://graph.instagram.com/" + yol + "?" + urllib.parse.urlencode(
         {"fields": alanlar, "limit": 50, "access_token": TOKEN}
     )
-    with urllib.request.urlopen(adres, timeout=30) as cevap:
-        veri = json.loads(cevap.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(adres, timeout=30) as cevap:
+            return json.loads(cevap.read().decode("utf-8"))
+    except urllib.error.HTTPError as hata:
+        govde = hata.read().decode("utf-8", "ignore")
+        raise RuntimeError(yol + " cevabi: " + govde[:500])
+
+def main():
+    ben = getir("me", "id,username")
+    print("Hesap:", ben.get("username"))
+
+    veri = getir(
+        "me/media",
+        "id,caption,media_type,permalink,thumbnail_url,media_url,timestamp",
+    )
 
     roportajlar = []
     for medya in veri.get("data", []):
