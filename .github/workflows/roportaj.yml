@@ -1,0 +1,32 @@
+name: Roportaj Robotu
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "5 5-20 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  roportaj:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Roportajlari cek
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+        run: python manset_roportaj_robot.py
+
+      - name: Degisiklik varsa kaydet
+        run: |
+          git config user.name "manset-robot"
+          git config user.email "robot@mansett-tv.com.tr"
+          git add roportajlar.json
+          git diff --cached --quiet || git commit -m "Roportaj listesi guncellendi"
+          git push
