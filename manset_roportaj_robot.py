@@ -11,10 +11,11 @@ def sadelestir(metin):
     degisim = str.maketrans("çğışöüÇĞİŞÖÜ", "cgisouCGISOU")
     return (metin or "").translate(degisim).lower()
 
-def getir(yol, alanlar):
-    adres = "https://graph.instagram.com/" + yol + "?" + urllib.parse.urlencode(
-        {"fields": alanlar, "limit": 50, "access_token": TOKEN}
-    )
+def getir(yol, alanlar, ek=None):
+    sorgu = {"fields": alanlar, "access_token": TOKEN}
+    if ek:
+        sorgu.update(ek)
+    adres = "https://graph.facebook.com/v23.0/" + yol + "?" + urllib.parse.urlencode(sorgu)
     try:
         with urllib.request.urlopen(adres, timeout=30) as cevap:
             return json.loads(cevap.read().decode("utf-8"))
@@ -22,13 +23,39 @@ def getir(yol, alanlar):
         govde = hata.read().decode("utf-8", "ignore")
         raise RuntimeError(yol + " cevabi: " + govde[:500])
 
-def main():
-    ben = getir("me", "id,username")
-    print("Hesap:", ben.get("username"))
+def ig_bul():
+    adaylar = []
 
+    veri = getir("me/accounts", "id,name,instagram_business_account{id,username}")
+    print("Sayfa sayisi:", len(veri.get("data", [])))
+    for sayfa in veri.get("data", []):
+        ig = sayfa.get("instagram_business_account")
+        print("Sayfa:", sayfa.get("name"), "| Instagram:", (ig or {}).get("username"))
+        if ig:
+            adaylar.append(ig)
+
+    if not adaylar:
+        veri = getir("me/businesses", "id,name,instagram_business_accounts{id,username}")
+        print("Isletme sayisi:", len(veri.get("data", [])))
+        for isletme in veri.get("data", []):
+            hesaplar = (isletme.get("instagram_business_accounts") or {}).get("data", [])
+            for ig in hesaplar:
+                print("Isletme:", isletme.get("name"), "| Instagram:", ig.get("username"))
+                adaylar.append(ig)
+
+    for ig in adaylar:
+        if ig.get("username") == "mansett.tv":
+            return ig["id"]
+    if adaylar:
+        return adaylar[0]["id"]
+    raise RuntimeError("Instagram hesabi bulunamadi")
+
+def main():
+    ig_id = ig_bul()
     veri = getir(
-        "me/media",
+        ig_id + "/media",
         "id,caption,media_type,permalink,thumbnail_url,media_url,timestamp",
+        {"limit": 50},
     )
 
     roportajlar = []
