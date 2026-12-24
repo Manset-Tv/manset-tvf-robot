@@ -42,7 +42,7 @@
           "saat": "18.00",
           "ev": "Avcılar Tanyıldızı",
           "dep": "Silivrispor",
-          "skor": ""
+          "skor": "0-3"
         },
         {
           "saat": "19.30",
@@ -81,9 +81,9 @@
         },
         {
           "saat": "19.30",
-          "ev": "Altıneller",
+          "ev": "(H) - Altıneller",
           "dep": "Bayrampaşa Erez",
-          "skor": ""
+          "skor": "0-3"
         },
         {
           "saat": "19.30",
@@ -100,8 +100,8 @@
         {
           "saat": "19.30",
           "ev": "Atayıldız B",
-          "dep": "Bal Sk",
-          "skor": ""
+          "dep": "(H) - Bal Sk",
+          "skor": "3-0"
         }
       ]
     }
