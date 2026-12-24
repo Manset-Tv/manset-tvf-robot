@@ -285,7 +285,7 @@ def main():
     if not matches:
         print("Bugun kiz kategorilerinde mac yok, haber basilmedi."); return
     html, tarih_tr, tarih_kisa = build_html(target, matches)
-    title = f"Altyapo Kızlar - {tarih_kisa} Maç Programı"
+    title = f"Altyapı Kızlar - {tarih_kisa} Maç Programı"
     slug = "altyapi-kizlar-" + tarih_kisa.replace(".", "-") + "-mac-programi"
     old_title = f"{tarih_tr} - Altyapi Kizlar Gunun Maclari"
     publish_to_wp(title, slug, old_title, html, target)
