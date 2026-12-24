@@ -11,55 +11,71 @@ def sadelestir(metin):
     degisim = str.maketrans("çğışöüÇĞİŞÖÜ", "cgisouCGISOU")
     return (metin or "").translate(degisim).lower()
 
-def getir(yol, alanlar, ek=None):
-    sorgu = {"fields": alanlar, "access_token": TOKEN}
-    if ek:
-        sorgu.update(ek)
-    adres = "https://graph.facebook.com/v23.0/" + yol + "?" + urllib.parse.urlencode(sorgu)
+def getir(adres):
     try:
         with urllib.request.urlopen(adres, timeout=30) as cevap:
             return json.loads(cevap.read().decode("utf-8"))
     except urllib.error.HTTPError as hata:
         govde = hata.read().decode("utf-8", "ignore")
-        raise RuntimeError(yol + " cevabi: " + govde[:500])
+        raise RuntimeError(govde[:400])
 
-def ig_bul():
-    adaylar = []
-
-    veri = getir("me/accounts", "id,name,instagram_business_account{id,username}")
-    print("Sayfa sayisi:", len(veri.get("data", [])))
-    for sayfa in veri.get("data", []):
-        ig = sayfa.get("instagram_business_account")
-        print("Sayfa:", sayfa.get("name"), "| Instagram:", (ig or {}).get("username"))
-        if ig:
-            adaylar.append(ig)
-
-    if not adaylar:
-        veri = getir("me/businesses", "id,name,instagram_business_accounts{id,username}")
-        print("Isletme sayisi:", len(veri.get("data", [])))
-        for isletme in veri.get("data", []):
-            hesaplar = (isletme.get("instagram_business_accounts") or {}).get("data", [])
-            for ig in hesaplar:
-                print("Isletme:", isletme.get("name"), "| Instagram:", ig.get("username"))
-                adaylar.append(ig)
-
-    for ig in adaylar:
-        if ig.get("username") == "mansett.tv":
-            return ig["id"]
-    if adaylar:
-        return adaylar[0]["id"]
-    raise RuntimeError("Instagram hesabi bulunamadi")
-
-def main():
-    ig_id = ig_bul()
-    veri = getir(
-        ig_id + "/media",
-        "id,caption,media_type,permalink,thumbnail_url,media_url,timestamp",
-        {"limit": 50},
+def api(yol, alanlar=None, ek=None):
+    sorgu = {"access_token": TOKEN}
+    if alanlar:
+        sorgu["fields"] = alanlar
+    if ek:
+        sorgu.update(ek)
+    return getir(
+        "https://graph.facebook.com/v23.0/" + yol + "?" + urllib.parse.urlencode(sorgu)
     )
 
+def ig_adaylari():
+    adaylar = []
+
+    try:
+        bilgi = getir(
+            "https://graph.facebook.com/debug_token?"
+            + urllib.parse.urlencode({"input_token": TOKEN, "access_token": TOKEN})
+        ).get("data", {})
+        print("Izinler:", bilgi.get("scopes"))
+        for kapsam in bilgi.get("granular_scopes", []):
+            print("Kapsam:", kapsam.get("scope"), "| Hedefler:", kapsam.get("target_ids"))
+            if "instagram" in (kapsam.get("scope") or ""):
+                adaylar.extend(kapsam.get("target_ids") or [])
+    except Exception as hata:
+        print("Anahtar okunamadi:", hata)
+
+    for yol in ["me/instagram_accounts", "me/assigned_instagram_accounts"]:
+        try:
+            veri = api(yol, "id,username")
+            print(yol, "cevabi:", json.dumps(veri)[:300])
+            adaylar.extend([k["id"] for k in veri.get("data", []) if k.get("id")])
+        except Exception as hata:
+            print(yol, "olmadi:", hata)
+
+    return list(dict.fromkeys(adaylar))
+
+def main():
+    medya_listesi = None
+    for ig_id in ig_adaylari():
+        try:
+            hesap = api(ig_id, "id,username")
+            print("Hesap bulundu:", hesap.get("username"))
+            veri = api(
+                ig_id + "/media",
+                "id,caption,media_type,permalink,thumbnail_url,media_url,timestamp",
+                {"limit": 50},
+            )
+            medya_listesi = veri.get("data", [])
+            break
+        except Exception as hata:
+            print(ig_id, "olmadi:", hata)
+
+    if medya_listesi is None:
+        raise RuntimeError("Instagram hesabina ulasilamadi")
+
     roportajlar = []
-    for medya in veri.get("data", []):
+    for medya in medya_listesi:
         if ISARET not in sadelestir(medya.get("caption")):
             continue
         kapak = medya.get("thumbnail_url") or medya.get("media_url")
