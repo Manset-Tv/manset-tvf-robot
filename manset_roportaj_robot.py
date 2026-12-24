@@ -1,13 +1,18 @@
 import json
 import os
+import urllib.error
 import urllib.parse
 import urllib.request
 
 TOKEN = os.environ["INSTAGRAM_TOKEN"]
 
 def getir(url):
-    with urllib.request.urlopen(url, timeout=30) as cevap:
-        return json.loads(cevap.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(url, timeout=30) as cevap:
+            return json.loads(cevap.read().decode("utf-8"))
+    except urllib.error.HTTPError as hata:
+        govde = hata.read().decode("utf-8", "ignore")
+        raise RuntimeError(f"HTTP {hata.code}: {govde[:500]}")
 
 def sadelestir(metin):
     metin = (metin or "").lower()
@@ -32,7 +37,7 @@ def ig_kimligi_bul():
     raise RuntimeError("Instagram hesabi bulunamadi: " + json.dumps(veri)[:500])
 
 def medyalari_getir():
-    alanlar = "id,caption,media_type,media_product_type,permalink,thumbnail_url,media_url,timestamp"
+    alanlar = "id,caption,media_type,permalink,thumbnail_url,media_url,timestamp"
     try:
         ig_id = ig_kimligi_bul()
         url = f"https://graph.facebook.com/v23.0/{ig_id}/media?" + urllib.parse.urlencode(
@@ -40,7 +45,8 @@ def medyalari_getir():
         )
         return getir(url).get("data", [])
     except Exception as hata:
-        print("Facebook yolu olmadi, Instagram yolu deneniyor:", hata)
+        print("Facebook yolu olmadi:", hata)
+        print("Instagram yolu deneniyor")
         url = "https://graph.instagram.com/me/media?" + urllib.parse.urlencode(
             {"fields": alanlar, "limit": 50, "access_token": TOKEN}
         )
