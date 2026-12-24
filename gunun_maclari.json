@@ -1,54 +1,48 @@
 {
-  "tarih": "24.12.2026",
+  "tarih": "25.12.2026",
   "gruplar": [
     {
-      "kat": "GENÇ KIZ SÜPER LİG",
+      "kat": "2. LİG KADIN",
       "maclar": [
         {
           "saat": "18.00",
-          "ev": "Yeşilyurt",
-          "dep": "Bizimkent Voleybol",
-          "skor": "3-0"
-        },
-        {
-          "saat": "19.30",
-          "ev": "Galatasaray",
-          "dep": "Fenerbahçe",
-          "skor": "0-3"
+          "ev": "İstanbul Anka",
+          "dep": "Altınyurt",
+          "skor": ""
         }
       ]
     },
     {
-      "kat": "YILDIZ KIZ SÜPER LİG",
+      "kat": "KÜÇÜK KIZ SÜPER LİG",
       "maclar": [
         {
           "saat": "18.00",
-          "ev": "Vakıfbank B",
-          "dep": "Olimpia 2017",
-          "skor": "3-0"
+          "ev": "İbb",
+          "dep": "Thy",
+          "skor": ""
         },
         {
           "saat": "19.30",
-          "ev": "Başakşehir Bld",
-          "dep": "Sarıyer Bld",
-          "skor": "1-3"
+          "ev": "Adres İstanbul",
+          "dep": "Yeşilyurt",
+          "skor": ""
         }
       ]
     },
     {
-      "kat": "GENÇ KIZ GELİŞİM LİGİ",
+      "kat": "KÜÇÜK KIZ İSTANBUL LİGİ",
       "maclar": [
         {
           "saat": "18.00",
-          "ev": "Avcılar Tanyıldızı",
-          "dep": "Silivrispor",
-          "skor": "0-3"
+          "ev": "Sarıyer Bld",
+          "dep": "Hisar Okulları",
+          "skor": ""
         },
         {
           "saat": "19.30",
-          "ev": "Avcılar Yankı",
-          "dep": "Arnavutköy Bld",
-          "skor": "1-2"
+          "ev": "Fmv Işık A",
+          "dep": "Gaziosmanpaşa Bld",
+          "skor": ""
         }
       ]
     },
@@ -57,51 +51,50 @@
       "maclar": [
         {
           "saat": "18.00",
-          "ev": "Altınyıldız A",
-          "dep": "Üç Zirve B",
-          "skor": "0-3"
+          "ev": "Avcılar Atak",
+          "dep": "Avcılar Tanyıldızı",
+          "skor": ""
         },
         {
           "saat": "18.00",
-          "ev": "Ayka Yetenek",
-          "dep": "(H) - Zeytinburnu 100. Yıl",
-          "skor": "3-0"
+          "ev": "Kafkas Kartalları B",
+          "dep": "Mimar Sinan Ortaokulu",
+          "skor": ""
         },
+        {
+          "saat": "19.30",
+          "ev": "Bizimkent İlkokulu B",
+          "dep": "Denge",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Yankı A",
+          "dep": "Güneşli Akademi A",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Kağıthane Alfa A",
+          "dep": "Zeytinburnu Pars B",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "MİDİ KIZ GELİŞİM LİGİ",
+      "maclar": [
         {
           "saat": "18.00",
-          "ev": "Yegem B",
-          "dep": "Nova B",
-          "skor": "2-1"
-        },
-        {
-          "saat": "18.00",
-          "ev": "Atayıldız A",
-          "dep": "Fly B",
-          "skor": "2-1"
+          "ev": "Anadolu Olimpik A",
+          "dep": "Trend İstanbul B",
+          "skor": ""
         },
         {
           "saat": "19.30",
-          "ev": "(H) - Altıneller",
-          "dep": "Bayrampaşa Erez",
-          "skor": "0-3"
-        },
-        {
-          "saat": "19.30",
-          "ev": "Güzel Yaşam",
-          "dep": "Bağcılar Evren A",
-          "skor": "3-0"
-        },
-        {
-          "saat": "19.30",
-          "ev": "Yegem A",
-          "dep": "Nova A",
-          "skor": "3-0"
-        },
-        {
-          "saat": "19.30",
-          "ev": "Atayıldız B",
-          "dep": "(H) - Bal Sk",
-          "skor": "3-0"
+          "ev": "Anka Anadolu A",
+          "dep": "Ertuğrul Gazi B",
+          "skor": ""
         }
       ]
     }
