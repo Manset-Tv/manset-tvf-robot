@@ -1,5 +1,5 @@
 import datetime, os, re, requests
-from manset_genc_kiz_robot import download_excel, parse_girls_for_date, wp_headers, WP_URL, WP_USER, WP_APP_PASSWORD, TR
+from manset_genc_kiz_robot import download_excel, parse_girls_for_date, wp_headers, WP_URL, TR
 from manset_kiz_altyapi_sonuc_robot import getres
 from manset_altyapi_puan_robot import BASE, get_options, select_by_text, get_table_html
 from playwright.sync_api import sync_playwright
@@ -9,12 +9,12 @@ PILOT_AD = "Genç Kız Süper Lig"
 
 def norm(s):
     s = str(s).lower()
-    for a, b in (("ç", "c"), ("ğ", "g"), ("ı", "i"), ("ö", "o"), ("ş", "s"), ("ü", "u")):
+    for a, b in (("ç","c"),("ğ","g"),("ı","i"),("ö","o"),("ş","s"),("ü","u")):
         s = s.replace(a, b)
-    return s
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 def slugify(s):
-    return re.sub(r"[^a-z0-9]+", "-", norm(s)).strip("-")
+    return norm(s).replace(" ", "-")
 
 def arma(takim):
     dosya = f"logolar/{slugify(takim)}.png"
@@ -39,23 +39,19 @@ def puan_tablosu():
             page.goto(BASE, timeout=60000)
             page.wait_for_timeout(3000)
             for cins in get_options(page, 1):
-                if "kiz" not in norm(cins) and "kadin" not in norm(cins):
+                if "kadin" not in norm(cins):
                     continue
-                select_by_text(page, 1, cins)
-                page.wait_for_timeout(2000)
+                select_by_text(page, 1, cins); page.wait_for_timeout(2000)
                 for kat in get_options(page, 2):
                     if "genc" not in norm(kat):
                         continue
-                    select_by_text(page, 2, kat)
-                    page.wait_for_timeout(2000)
+                    select_by_text(page, 2, kat); page.wait_for_timeout(2000)
                     for kume in get_options(page, 3):
                         if "super" not in norm(kume):
                             continue
-                        select_by_text(page, 3, kume)
-                        page.wait_for_timeout(2000)
+                        select_by_text(page, 3, kume); page.wait_for_timeout(2000)
                         for yar in get_options(page, 4):
-                            select_by_text(page, 4, yar)
-                            page.wait_for_timeout(2500)
+                            select_by_text(page, 4, yar); page.wait_for_timeout(2500)
                             html = get_table_html(page)
                             print("Puan tablosu:", yar, len(html) if html else 0, flush=True)
                             if html:
@@ -72,7 +68,8 @@ def takim_html(takim, maclar, sonuclar, tablolar):
     h.append('<style>.manset-puan table{width:100%;border-collapse:collapse;font-size:13px}'
              '.manset-puan th{background:#111;color:#fff;padding:6px 4px}'
              '.manset-puan td{padding:6px 4px;border-bottom:1px solid #eee;text-align:center}'
-             '.manset-puan td:nth-child(2){text-align:left;font-weight:700}</style>')
+             '.manset-puan td:nth-child(2){text-align:left;font-weight:700}'
+             '.manset-puan th:first-child,.manset-puan td:first-child{display:none}</style>')
     h.append(f'<div style="background:#111;color:#fff;border-radius:14px;padding:22px;text-align:center">'
              f'{arma(takim)}'
              f'<div style="font-size:26px;font-weight:800;margin-top:10px">{takim}</div>'
@@ -84,7 +81,7 @@ def takim_html(takim, maclar, sonuclar, tablolar):
         sets = f'<div style="color:#666;margin-top:6px">{m["sets"]}</div>' if m.get("sets") else ""
         h.append(f'<div style="border:2px solid #111;border-radius:14px;padding:18px;text-align:center">'
                  f'<div style="font-size:19px;font-weight:800">{m["home"]} {m["a"]}-{m["b"]} {m["away"]}</div>'
-                 f'{sets}<div style="margin-top:8px;color:#555">{m["tarih"].strftime("%d.%m.%Y")} &bull; {m.get("salon", "")}</div></div>')
+                 f'{sets}<div style="margin-top:8px;color:#555">{m["tarih"].strftime("%d.%m.%Y")} &bull; {m.get("salon","")}</div></div>')
     else:
         h.append('<p>Son maç sonucu bulunamadı.</p>')
 
@@ -94,16 +91,22 @@ def takim_html(takim, maclar, sonuclar, tablolar):
         h.append(f'<div style="border:2px solid #ff7a00;border-radius:14px;padding:18px;text-align:center">'
                  f'<div style="font-size:19px;font-weight:800">{m["ev"]} - {m["dep"]}</div>'
                  f'<div style="margin-top:8px">{m["tarih"].strftime("%d.%m.%Y")} &bull; {m["saat"]}</div>'
-                 f'<div style="color:#555;margin-top:4px">{m.get("salon", "")}</div></div>')
+                 f'<div style="color:#555;margin-top:4px">{m.get("salon","")}</div></div>')
     else:
         h.append('<p>Planlanmış maç bulunmuyor. Yeni hafta fikstürü açıklanınca burada görünecek.</p>')
 
     h.append('<h3 style="color:#ff7a00">Puan Durumu</h3>')
-    uygun = [t for t in tablolar if norm(takim) in norm(t)]
+    uygun = [t for t in tablolar if norm(takim) in norm(re.sub(r"<[^>]+>", " ", t))]
     if uygun:
         tablo = re.sub(r'<img[^>]*>', '', uygun[0])
         tablo = re.sub(r'</?a[^>]*>', '', tablo)
-        tablo = tablo.replace(takim, f'<mark style="background:#ff7a00;color:#fff;padding:2px 6px">{takim}</mark>')
+        # tablodaki yazim farkli olabilir, o yuzden hucreyi bulup isaretle
+        def isaretle(match):
+            ic = match.group(1)
+            if norm(ic) == norm(takim):
+                return f'<td><mark style="background:#ff7a00;color:#fff;padding:2px 6px">{ic}</mark></td>'
+            return match.group(0)
+        tablo = re.sub(r'<td[^>]*>([^<]{2,60})</td>', isaretle, tablo)
         h.append(f'<div class="manset-puan" style="overflow-x:auto">{tablo}</div>')
     else:
         h.append('<p>Puan durumu yakında burada olacak.</p>')
@@ -121,7 +124,7 @@ def publish_page(title, slug, html):
     base = WP_URL.split("/wp-json")[0].rstrip("/")
     headers = wp_headers()
     r = requests.get(f"{base}/?rest_route=/wp/v2/pages&slug={slug}", headers=headers, timeout=30)
-    data = r.json() if r.headers.get("content-type", "").startswith("application/json") else []
+    data = r.json() if r.headers.get("content-type","").startswith("application/json") else []
     payload = {"title": title, "slug": slug, "content": html, "status": "publish"}
     if isinstance(data, list) and data:
         r = requests.post(f"{base}/?rest_route=/wp/v2/pages/{data[0]['id']}", json=payload, headers=headers, timeout=30)
@@ -135,52 +138,55 @@ def publish_page(title, slug, html):
 def main():
     xlsx = download_excel()
     bugun = datetime.datetime.now(TR).date()
+    takimlar = {}   # norm -> {"ad":..., "maclar":[...]}
+    sonuclar = {}   # norm -> [mac, ...]
 
-    takimlar = {}
+    def takim_ekle(ad):
+        k = norm(ad)
+        if k not in takimlar:
+            takimlar[k] = {"ad": ad.strip(), "maclar": []}
+        return k
+
     for i in range(-30, 15):
         gun = bugun + datetime.timedelta(days=i)
         for m in parse_girls_for_date(xlsx, gun):
             if m.get("kod") != PILOT_KOD:
                 continue
-            m = dict(m)
-            m["tarih"] = gun
-            for takim in (m["ev"], m["dep"]):
-                takimlar.setdefault(takim, []).append(m)
+            m = dict(m); m["tarih"] = gun
+            for ad in (m["ev"], m["dep"]):
+                takimlar[takim_ekle(ad)]["maclar"].append(m)
 
-    sonuclar = {}
     for i in range(60, -1, -1):
         gun = bugun - datetime.timedelta(days=i)
         try:
             for m in getres(gun.strftime("%d.%m.%Y")):
-                if PILOT_KOD not in str(m.get("kume", "")).upper():
+                if PILOT_KOD not in str(m.get("kume","")).upper():
                     continue
-                m = dict(m)
-                m["tarih"] = gun
-                for takim in (m["home"], m["away"]):
-                    sonuclar.setdefault(takim, []).append(m)
+                m = dict(m); m["tarih"] = gun
+                for ad in (m["home"], m["away"]):
+                    k = takim_ekle(ad)
+                    sonuclar.setdefault(k, []).append(m)
         except Exception as e:
             print("Sonuc hatasi", gun, e, flush=True)
 
-    for takim in sonuclar:
-        takimlar.setdefault(takim, [])
-
     tablolar = puan_tablosu()
-
     for tablo in tablolar:
         for ad in re.findall(r'<a[^>]*>([^<]{2,60})</a>', tablo):
             ad = ad.strip()
-            if ad and not ad[0].isdigit():
-                takimlar.setdefault(ad, [])
+            if ad and not ad[0].isdigit() and norm(ad) != "takim adi":
+                takim_ekle(ad)
 
     print(f"Bulunan takim: {len(takimlar)} / Puan tablosu: {len(tablolar)}", flush=True)
-    for takim in sorted(takimlar):
-        print("Takim:", takim, flush=True)
+    for k in sorted(takimlar):
+        t = takimlar[k]
+        print("Takim:", t["ad"], "/ sonuc:", len(sonuclar.get(k, [])), flush=True)
 
-    for takim, maclar in sorted(takimlar.items()):
-        maclar.sort(key=lambda x: (x["tarih"], x["saat"]))
-        slug = "takim-" + slugify(takim) + "-genc-kiz-super"
-        publish_page(f"{takim} {PILOT_AD}", slug,
-                     takim_html(takim, maclar, sonuclar.get(takim, []), tablolar))
+    for k in sorted(takimlar):
+        t = takimlar[k]
+        maclar = sorted(t["maclar"], key=lambda x: (x["tarih"], x["saat"]))
+        slug = "takim-" + slugify(t["ad"]) + "-genc-kiz-super"
+        publish_page(f"{t['ad']} {PILOT_AD}", slug,
+                     takim_html(t["ad"], maclar, sonuclar.get(k, []), tablolar))
 
 if __name__ == "__main__":
     main()
