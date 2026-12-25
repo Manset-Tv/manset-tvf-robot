@@ -45,7 +45,7 @@ def puan_tablosu():
                     print(f"DEBUG dropdown {i} hata:", e, flush=True)
             for cins in get_options(page, 1):
                 print("DEBUG cins:", cins, flush=True)
-                if "kiz" not in norm(cins):
+                if "kiz" not in norm(cins) and "kadin" not in norm(cins):
                     continue
                 select_by_text(page, 1, cins); page.wait_for_timeout(2000)
                 print("DEBUG kategoriler:", get_options(page, 2), flush=True)
