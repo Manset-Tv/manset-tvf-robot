@@ -1,5 +1,9 @@
-import datetime, re, requests
+import datetime, os, re, requests
 from manset_genc_kiz_robot import download_excel, parse_girls_for_date, wp_headers, WP_URL, WP_USER, WP_APP_PASSWORD, TR
+from manset_kiz_altyapi_sonuc_robot import getres
+from manset_altyapi_puan_robot import BASE, get_options, select_by_text, get_table_html
+from playwright.sync_api import sync_playwright
+import time
 
 PILOT_KOD = "GKSL"
 PILOT_AD = "Genç Kız Süper Lig"
@@ -8,51 +12,111 @@ def slugify(s):
     s = s.lower()
     for a, b in (("ç","c"),("ğ","g"),("ı","i"),("ö","o"),("ş","s"),("ü","u")):
         s = s.replace(a, b)
-    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
-    return s
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
 
-def takim_html(takim, maclar):
+def arma(takim):
+    dosya = f"logolar/{slugify(takim)}.png"
+    if os.path.exists(dosya):
+        url = f"https://raw.githubusercontent.com/Manset-Tv/manset-tvf-robot/main/{dosya}"
+        return f'<img src="{url}" alt="{takim}" style="width:84px;height:84px;object-fit:contain;background:#fff;border-radius:50%;padding:8px">'
+    harfler = "".join(k[0] for k in takim.split()[:2]).upper()
+    return (f'<div style="width:84px;height:84px;margin:0 auto;background:#ff7a00;color:#fff;'
+            f'border-radius:50%;display:flex;align-items:center;justify-content:center;'
+            f'font-size:32px;font-weight:800">{harfler}</div>')
+
+def sonuc_satiri(m):
+    sets = f' <span style="color:#666">({m["sets"]})</span>' if m.get("sets") else ""
+    return f'{m["tarih"].strftime("%d.%m.%Y")} &bull; {m["home"]} <b>{m["a"]}-{m["b"]}</b> {m["away"]}{sets}'
+
+def puan_tablosu():
+    tablolar = []
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
+            page.goto(BASE, timeout=60000)
+            page.wait_for_timeout(3000)
+            for cins in get_options(page, 1):
+                if "kız" not in cins.lower() and "kiz" not in cins.lower():
+                    continue
+                select_by_text(page, 1, cins); page.wait_for_timeout(2000)
+                for kat in get_options(page, 2):
+                    if "genç" not in kat.lower() and "genc" not in kat.lower():
+                        continue
+                    select_by_text(page, 2, kat); page.wait_for_timeout(2000)
+                    print("Kumeler:", get_options(page, 3))
+                    for kume in get_options(page, 3):
+                        select_by_text(page, 3, kume); page.wait_for_timeout(2000)
+                        print("Yarismalar:", kume, get_options(page, 4))
+                        for yar in get_options(page, 4):
+                            if "süper" not in (kume + yar).lower() and "super" not in (kume + yar).lower():
+                                continue
+                            select_by_text(page, 4, yar); page.wait_for_timeout(2500)
+                            html = get_table_html(page)
+                            if html:
+                                tablolar.append(html)
+                                print("Puan tablosu alindi:", kume, yar, len(html))
+                        select_by_text(page, 2, kat); page.wait_for_timeout(1500)
+                select_by_text(page, 1, cins); page.wait_for_timeout(1500)
+            browser.close()
+    except Exception as e:
+        print("Puan hatasi:", e)
+    return tablolar
+
+def takim_html(takim, maclar, sonuclar, tablolar):
     bugun = datetime.datetime.now(TR).date()
     gelecek = [m for m in maclar if m["tarih"] >= bugun]
-    gecmis = [m for m in maclar if m["tarih"] < bugun]
-    h = []
-    h.append('<div style="font-family:Arial,sans-serif;max-width:760px;margin:0 auto">')
+    h = ['<div style="font-family:Arial,sans-serif;max-width:760px;margin:0 auto">']
     h.append(f'<div style="background:#111;color:#fff;border-radius:14px;padding:22px;text-align:center">'
-             f'<div style="font-size:26px;font-weight:800">{takim}</div>'
+             f'{arma(takim)}'
+             f'<div style="font-size:26px;font-weight:800;margin-top:10px">{takim}</div>'
              f'<div style="color:#ff7a00;font-weight:700;margin-top:6px">{PILOT_AD}</div></div>')
+
+    h.append('<h3 style="color:#ff7a00">Son Maç</h3>')
+    if sonuclar:
+        m = sonuclar[-1]
+        sets = f'<div style="color:#666;margin-top:6px">{m["sets"]}</div>' if m.get("sets") else ""
+        h.append(f'<div style="border:2px solid #111;border-radius:14px;padding:18px;text-align:center">'
+                 f'<div style="font-size:19px;font-weight:800">{m["home"]} {m["a"]}-{m["b"]} {m["away"]}</div>'
+                 f'{sets}<div style="margin-top:8px;color:#555">{m["tarih"].strftime("%d.%m.%Y")} &bull; {m.get("salon","")}</div></div>')
+    else:
+        h.append('<p>Son maç sonucu bulunamadı.</p>')
+
+    h.append('<h3 style="color:#ff7a00">Sıradaki Maç</h3>')
     if gelecek:
         m = gelecek[0]
-        h.append('<h3 style="color:#ff7a00">Sıradaki Maç</h3>')
         h.append(f'<div style="border:2px solid #ff7a00;border-radius:14px;padding:18px;text-align:center">'
-                 f'<div style="font-size:20px;font-weight:800">{m["ev"]} - {m["dep"]}</div>'
+                 f'<div style="font-size:19px;font-weight:800">{m["ev"]} - {m["dep"]}</div>'
                  f'<div style="margin-top:8px">{m["tarih"].strftime("%d.%m.%Y")} &bull; {m["saat"]}</div>'
                  f'<div style="color:#555;margin-top:4px">{m.get("salon","")}</div></div>')
     else:
         h.append('<p>Planlanmış maç bulunmuyor. Yeni hafta fikstürü açıklanınca burada görünecek.</p>')
-    if len(gelecek) > 1:
-        h.append('<h3 style="color:#ff7a00">Yaklaşan Maçlar</h3><ul>')
-        for m in gelecek[1:]:
-            h.append(f'<li>{m["tarih"].strftime("%d.%m.%Y")} {m["saat"]} &bull; {m["ev"]} - {m["dep"]} &bull; {m.get("salon","")}</li>')
-        h.append('</ul>')
-    if gecmis:
-        h.append('<h3 style="color:#ff7a00">Son Maçlar</h3><ul>')
-        for m in gecmis[-5:]:
-            h.append(f'<li>{m["tarih"].strftime("%d.%m.%Y")} &bull; {m["ev"]} - {m["dep"]}</li>')
-        h.append('</ul>')
+
+    h.append('<h3 style="color:#ff7a00">Puan Durumu</h3>')
+    uygun = [t for t in tablolar if takim.lower() in t.lower()]
+    if uygun:
+        tablo = uygun[0].replace(takim, f'<mark style="background:#ff7a00;color:#fff;padding:2px 6px">{takim}</mark>')
+        h.append(f'<div style="overflow-x:auto">{tablo}</div>')
+    else:
+        h.append('<p>Puan durumu yakında burada olacak.</p>')
+
+    h.append('<h3 style="color:#ff7a00">Daha Önce Oynadığı Maçlar</h3>')
+    if len(sonuclar) > 1:
+        h.append('<ul>' + "".join(f'<li>{sonuc_satiri(m)}</li>' for m in reversed(sonuclar[:-1])) + '</ul>')
+    else:
+        h.append('<p>Önceki maç bulunamadı.</p>')
+
     h.append('<p style="text-align:center;color:#777">Manşet TV &bull; Altyapı Voleybolunun Sesi</p></div>')
     return "".join(h)
 
 def publish_page(title, slug, html):
-    if not WP_USER or not WP_APP_PASSWORD:
-        print("WP bilgileri yok:", title); return
     base = WP_URL.split("/wp-json")[0].rstrip("/")
     headers = wp_headers()
     r = requests.get(f"{base}/?rest_route=/wp/v2/pages&slug={slug}", headers=headers, timeout=30)
     data = r.json() if r.headers.get("content-type","").startswith("application/json") else []
     payload = {"title": title, "slug": slug, "content": html, "status": "publish"}
     if isinstance(data, list) and data:
-        pid = data[0]["id"]
-        r = requests.post(f"{base}/?rest_route=/wp/v2/pages/{pid}", json=payload, headers=headers, timeout=30)
+        r = requests.post(f"{base}/?rest_route=/wp/v2/pages/{data[0]['id']}", json=payload, headers=headers, timeout=30)
         print("GUNCELLE", r.status_code, title)
     else:
         r = requests.post(f"{base}/?rest_route=/wp/v2/pages", json=payload, headers=headers, timeout=30)
@@ -72,11 +136,32 @@ def main():
             m = dict(m); m["tarih"] = gun
             for takim in (m["ev"], m["dep"]):
                 takimlar.setdefault(takim, []).append(m)
-    print(f"Bulunan takim: {len(takimlar)}")
+
+    sonuclar = {}
+    for i in range(21, -1, -1):
+        gun = bugun - datetime.timedelta(days=i)
+        try:
+            for m in getres(gun.strftime("%d.%m.%Y")):
+                kume = str(m.get("kume", "")).upper()
+                if PILOT_KOD not in kume and "GENÇ" not in kume:
+                    continue
+                print("Sonuc ornek:", m)
+                m = dict(m); m["tarih"] = gun
+                for takim in (m["home"], m["away"]):
+                    sonuclar.setdefault(takim, []).append(m)
+        except Exception as e:
+            print("Sonuc hatasi", gun, e)
+
+    for takim in sonuclar:
+        takimlar.setdefault(takim, [])
+
+    tablolar = puan_tablosu()
+    print(f"Bulunan takim: {len(takimlar)} / Puan tablosu: {len(tablolar)}")
     for takim, maclar in sorted(takimlar.items()):
         maclar.sort(key=lambda x: (x["tarih"], x["saat"]))
         slug = "takim-" + slugify(takim) + "-genc-kiz-super"
-        publish_page(f"{takim} {PILOT_AD}", slug, takim_html(takim, maclar))
+        publish_page(f"{takim} {PILOT_AD}", slug,
+                     takim_html(takim, maclar, sonuclar.get(takim, []), tablolar))
 
 if __name__ == "__main__":
     main()
