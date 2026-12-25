@@ -9,7 +9,7 @@ PILOT_AD = "Genç Kız Süper Lig"
 
 def norm(s):
     s = str(s).lower()
-    for a, b in (("ç","c"),("ğ","g"),("ı","i"),("ö","o"),("ş","s"),("ü","u")):
+    for a, b in (("ç", "c"), ("ğ", "g"), ("ı", "i"), ("ö", "o"), ("ş", "s"), ("ü", "u")):
         s = s.replace(a, b)
     return s
 
@@ -38,76 +38,82 @@ def puan_tablosu():
             page = browser.new_page()
             page.goto(BASE, timeout=60000)
             page.wait_for_timeout(3000)
-            for i in range(6):
-                try:
-                    print(f"DEBUG dropdown {i}:", get_options(page, i), flush=True)
-                except Exception as e:
-                    print(f"DEBUG dropdown {i} hata:", e, flush=True)
             for cins in get_options(page, 1):
-                print("DEBUG cins:", cins, flush=True)
                 if "kiz" not in norm(cins) and "kadin" not in norm(cins):
                     continue
-                select_by_text(page, 1, cins); page.wait_for_timeout(2000)
-                print("DEBUG kategoriler:", get_options(page, 2), flush=True)
+                select_by_text(page, 1, cins)
+                page.wait_for_timeout(2000)
                 for kat in get_options(page, 2):
                     if "genc" not in norm(kat):
                         continue
-                    select_by_text(page, 2, kat); page.wait_for_timeout(2000)
-                    print("DEBUG kumeler:", get_options(page, 3), flush=True)
+                    select_by_text(page, 2, kat)
+                    page.wait_for_timeout(2000)
                     for kume in get_options(page, 3):
-                        select_by_text(page, 3, kume); page.wait_for_timeout(2000)
-                        print("DEBUG yarismalar:", kume, get_options(page, 4), flush=True)
+                        if "super" not in norm(kume):
+                            continue
+                        select_by_text(page, 3, kume)
+                        page.wait_for_timeout(2000)
                         for yar in get_options(page, 4):
-                            if "super" not in norm(kume + " " + yar):
-                                continue
-                            select_by_text(page, 4, yar); page.wait_for_timeout(2500)
+                            select_by_text(page, 4, yar)
+                            page.wait_for_timeout(2500)
                             html = get_table_html(page)
-                            print("DEBUG tablo uzunluk:", len(html) if html else 0, flush=True)
+                            print("Puan tablosu:", yar, len(html) if html else 0, flush=True)
                             if html:
                                 tablolar.append(html)
             browser.close()
     except Exception as e:
-        print("DEBUG puan hatasi:", repr(e), flush=True)
+        print("Puan hatasi:", repr(e), flush=True)
     return tablolar
 
 def takim_html(takim, maclar, sonuclar, tablolar):
     bugun = datetime.datetime.now(TR).date()
     gelecek = [m for m in maclar if m["tarih"] >= bugun]
     h = ['<div style="font-family:Arial,sans-serif;max-width:760px;margin:0 auto">']
+    h.append('<style>.manset-puan table{width:100%;border-collapse:collapse;font-size:13px}'
+             '.manset-puan th{background:#111;color:#fff;padding:6px 4px}'
+             '.manset-puan td{padding:6px 4px;border-bottom:1px solid #eee;text-align:center}'
+             '.manset-puan td:nth-child(2){text-align:left;font-weight:700}</style>')
     h.append(f'<div style="background:#111;color:#fff;border-radius:14px;padding:22px;text-align:center">'
              f'{arma(takim)}'
              f'<div style="font-size:26px;font-weight:800;margin-top:10px">{takim}</div>'
              f'<div style="color:#ff7a00;font-weight:700;margin-top:6px">{PILOT_AD}</div></div>')
+
     h.append('<h3 style="color:#ff7a00">Son Maç</h3>')
     if sonuclar:
         m = sonuclar[-1]
         sets = f'<div style="color:#666;margin-top:6px">{m["sets"]}</div>' if m.get("sets") else ""
         h.append(f'<div style="border:2px solid #111;border-radius:14px;padding:18px;text-align:center">'
                  f'<div style="font-size:19px;font-weight:800">{m["home"]} {m["a"]}-{m["b"]} {m["away"]}</div>'
-                 f'{sets}<div style="margin-top:8px;color:#555">{m["tarih"].strftime("%d.%m.%Y")} &bull; {m.get("salon","")}</div></div>')
+                 f'{sets}<div style="margin-top:8px;color:#555">{m["tarih"].strftime("%d.%m.%Y")} &bull; {m.get("salon", "")}</div></div>')
     else:
         h.append('<p>Son maç sonucu bulunamadı.</p>')
+
     h.append('<h3 style="color:#ff7a00">Sıradaki Maç</h3>')
     if gelecek:
         m = gelecek[0]
         h.append(f'<div style="border:2px solid #ff7a00;border-radius:14px;padding:18px;text-align:center">'
                  f'<div style="font-size:19px;font-weight:800">{m["ev"]} - {m["dep"]}</div>'
                  f'<div style="margin-top:8px">{m["tarih"].strftime("%d.%m.%Y")} &bull; {m["saat"]}</div>'
-                 f'<div style="color:#555;margin-top:4px">{m.get("salon","")}</div></div>')
+                 f'<div style="color:#555;margin-top:4px">{m.get("salon", "")}</div></div>')
     else:
         h.append('<p>Planlanmış maç bulunmuyor. Yeni hafta fikstürü açıklanınca burada görünecek.</p>')
+
     h.append('<h3 style="color:#ff7a00">Puan Durumu</h3>')
     uygun = [t for t in tablolar if norm(takim) in norm(t)]
     if uygun:
-        tablo = uygun[0].replace(takim, f'<mark style="background:#ff7a00;color:#fff;padding:2px 6px">{takim}</mark>')
-        h.append(f'<div style="overflow-x:auto">{tablo}</div>')
+        tablo = re.sub(r'<img[^>]*>', '', uygun[0])
+        tablo = re.sub(r'</?a[^>]*>', '', tablo)
+        tablo = tablo.replace(takim, f'<mark style="background:#ff7a00;color:#fff;padding:2px 6px">{takim}</mark>')
+        h.append(f'<div class="manset-puan" style="overflow-x:auto">{tablo}</div>')
     else:
         h.append('<p>Puan durumu yakında burada olacak.</p>')
+
     h.append('<h3 style="color:#ff7a00">Daha Önce Oynadığı Maçlar</h3>')
     if len(sonuclar) > 1:
         h.append('<ul>' + "".join(f'<li>{sonuc_satiri(m)}</li>' for m in reversed(sonuclar[:-1])) + '</ul>')
     else:
         h.append('<p>Önceki maç bulunamadı.</p>')
+
     h.append('<p style="text-align:center;color:#777">Manşet TV &bull; Altyapı Voleybolunun Sesi</p></div>')
     return "".join(h)
 
@@ -115,7 +121,7 @@ def publish_page(title, slug, html):
     base = WP_URL.split("/wp-json")[0].rstrip("/")
     headers = wp_headers()
     r = requests.get(f"{base}/?rest_route=/wp/v2/pages&slug={slug}", headers=headers, timeout=30)
-    data = r.json() if r.headers.get("content-type","").startswith("application/json") else []
+    data = r.json() if r.headers.get("content-type", "").startswith("application/json") else []
     payload = {"title": title, "slug": slug, "content": html, "status": "publish"}
     if isinstance(data, list) and data:
         r = requests.post(f"{base}/?rest_route=/wp/v2/pages/{data[0]['id']}", json=payload, headers=headers, timeout=30)
@@ -129,31 +135,47 @@ def publish_page(title, slug, html):
 def main():
     xlsx = download_excel()
     bugun = datetime.datetime.now(TR).date()
+
     takimlar = {}
     for i in range(-30, 15):
         gun = bugun + datetime.timedelta(days=i)
         for m in parse_girls_for_date(xlsx, gun):
             if m.get("kod") != PILOT_KOD:
                 continue
-            m = dict(m); m["tarih"] = gun
+            m = dict(m)
+            m["tarih"] = gun
             for takim in (m["ev"], m["dep"]):
                 takimlar.setdefault(takim, []).append(m)
+
     sonuclar = {}
-    for i in range(21, -1, -1):
+    for i in range(60, -1, -1):
         gun = bugun - datetime.timedelta(days=i)
         try:
             for m in getres(gun.strftime("%d.%m.%Y")):
                 if PILOT_KOD not in str(m.get("kume", "")).upper():
                     continue
-                m = dict(m); m["tarih"] = gun
+                m = dict(m)
+                m["tarih"] = gun
                 for takim in (m["home"], m["away"]):
                     sonuclar.setdefault(takim, []).append(m)
         except Exception as e:
             print("Sonuc hatasi", gun, e, flush=True)
+
     for takim in sonuclar:
         takimlar.setdefault(takim, [])
+
     tablolar = puan_tablosu()
+
+    for tablo in tablolar:
+        for ad in re.findall(r'<a[^>]*>([^<]{2,60})</a>', tablo):
+            ad = ad.strip()
+            if ad and not ad[0].isdigit():
+                takimlar.setdefault(ad, [])
+
     print(f"Bulunan takim: {len(takimlar)} / Puan tablosu: {len(tablolar)}", flush=True)
+    for takim in sorted(takimlar):
+        print("Takim:", takim, flush=True)
+
     for takim, maclar in sorted(takimlar.items()):
         maclar.sort(key=lambda x: (x["tarih"], x["saat"]))
         slug = "takim-" + slugify(takim) + "-genc-kiz-super"
