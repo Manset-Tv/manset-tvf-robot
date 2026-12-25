@@ -1,14 +1,73 @@
 {
-  "tarih": "25.12.2026",
+  "tarih": "26.12.2026",
   "gruplar": [
     {
       "kat": "2. LİG KADIN",
       "maclar": [
         {
+          "saat": "13.00",
+          "ev": "Arnavutköy Bld. Spor",
+          "dep": "Beylikdüzü Beykent",
+          "skor": ""
+        },
+        {
+          "saat": "16.30",
+          "ev": "Marmara Akademi",
+          "dep": "Bayrampaşa Belediye Spor",
+          "skor": ""
+        },
+        {
+          "saat": "17.00",
+          "ev": "Türk Hava Yolları",
+          "dep": "Beşiktaş Bjk Kabataş Vakfı Okulları",
+          "skor": ""
+        },
+        {
           "saat": "18.00",
-          "ev": "İstanbul Anka",
-          "dep": "Altınyurt",
-          "skor": "3-0"
+          "ev": "Eyüpsultan Bld. Spor",
+          "dep": "Avrupa Voleybol Gelişim",
+          "skor": ""
+        },
+        {
+          "saat": "18.00",
+          "ev": "Ünsped",
+          "dep": "Büyükçekmece Voleybol Akademi",
+          "skor": ""
+        },
+        {
+          "saat": "18.00",
+          "ev": "Sultangazi Bld. Spor",
+          "dep": "Silivri Çağrıbey",
+          "skor": ""
+        },
+        {
+          "saat": "19.00",
+          "ev": "Roberteam",
+          "dep": "İstanbul Bizimkent Spor",
+          "skor": ""
+        },
+        {
+          "saat": "19.00",
+          "ev": "Çekmeköy İstanbul Spor",
+          "dep": "Fenerbahçe Medıcana",
+          "skor": ""
+        },
+        {
+          "saat": "19.00",
+          "ev": "Urban Care İstanbul Ateş Spor",
+          "dep": "Doğu Akademi",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "2. LİG ERKEK",
+      "maclar": [
+        {
+          "saat": "14.00",
+          "ev": "İstanbul Voleybol",
+          "dep": "Fenerbahçe Medıcana",
+          "skor": ""
         }
       ]
     },
@@ -16,16 +75,56 @@
       "kat": "KÜÇÜK KIZ SÜPER LİG",
       "maclar": [
         {
-          "saat": "18.00",
-          "ev": "İbb",
-          "dep": "Thy",
-          "skor": "3-1"
+          "saat": "10.00",
+          "ev": "Silivri Kadıköy Spor",
+          "dep": "Es Voleybol",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "MİDİ KIZ SÜPER LİG",
+      "maclar": [
+        {
+          "saat": "12.00",
+          "ev": "Bizimkent Voleybol",
+          "dep": "Merve Dalbeler",
+          "skor": ""
         },
         {
           "saat": "19.30",
-          "ev": "Adres İstanbul",
-          "dep": "Yeşilyurt",
-          "skor": "0-3"
+          "ev": "Vakıfbank",
+          "dep": "Altınyıldız",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "YILDIZ KIZ İSTANBUL LİGİ",
+      "maclar": [
+        {
+          "saat": "18.30",
+          "ev": "Dev Adım Sk",
+          "dep": "Çamlıca",
+          "skor": ""
+        },
+        {
+          "saat": "19.00",
+          "ev": "Kartal Yıldızları",
+          "dep": "E.M Güneş",
+          "skor": ""
+        },
+        {
+          "saat": "20.00",
+          "ev": "Turuncu",
+          "dep": "Zirve Bagator",
+          "skor": ""
+        },
+        {
+          "saat": "20.30",
+          "ev": "Deka",
+          "dep": "Tuzla New",
+          "skor": ""
         }
       ]
     },
@@ -34,15 +133,92 @@
       "maclar": [
         {
           "saat": "18.00",
-          "ev": "Sarıyer Bld",
-          "dep": "Hisar Okulları",
-          "skor": "3-0"
+          "ev": "Ümraniye Bld",
+          "dep": "Ataşehir Yıldızları B",
+          "skor": ""
         },
         {
-          "saat": "19.30",
-          "ev": "Fmv Işık A",
-          "dep": "Gaziosmanpaşa Bld",
-          "skor": "0-3"
+          "saat": "20.30",
+          "ev": "Çekmeköy İstanbul B",
+          "dep": "Ümraniye Atakent",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "MİDİ KIZ İSTANBUL LİGİ",
+      "maclar": [
+        {
+          "saat": "11.30",
+          "ev": "Smaç A",
+          "dep": "Avrupa Voleybol Akademi B",
+          "skor": ""
+        },
+        {
+          "saat": "11.30",
+          "ev": "Silivri Çağrıbey",
+          "dep": "Roberteam",
+          "skor": ""
+        },
+        {
+          "saat": "13.00",
+          "ev": "Avrupa Voleybol Akademi A",
+          "dep": "Büyükçekmece Voleybol",
+          "skor": ""
+        },
+        {
+          "saat": "13.00",
+          "ev": "Avrupa Voleybol Gelişim",
+          "dep": "Bahçeşehir Avrupa Gelişim B",
+          "skor": ""
+        },
+        {
+          "saat": "13.30",
+          "ev": "Set Voleybol",
+          "dep": "Küçükçekmece Voleybol",
+          "skor": ""
+        },
+        {
+          "saat": "14.30",
+          "ev": "Hisar Okulları B",
+          "dep": "Fmv Işık",
+          "skor": ""
+        },
+        {
+          "saat": "14.30",
+          "ev": "Bizimkent Sk",
+          "dep": "Büyükçekmece Albatros",
+          "skor": ""
+        },
+        {
+          "saat": "15.00",
+          "ev": "Gövez",
+          "dep": "Olimpia 2023",
+          "skor": ""
+        },
+        {
+          "saat": "16.00",
+          "ev": "Zekeriyaköy Atletik",
+          "dep": "Bileke",
+          "skor": ""
+        },
+        {
+          "saat": "18.00",
+          "ev": "Konak",
+          "dep": "Eczacıbaşı B",
+          "skor": ""
+        },
+        {
+          "saat": "18.30",
+          "ev": "İstanbul Dev B",
+          "dep": "Maltepe Sk",
+          "skor": ""
+        },
+        {
+          "saat": "20.00",
+          "ev": "İstanbul Marmara",
+          "dep": "Blok Akademi B",
+          "skor": ""
         }
       ]
     },
@@ -50,34 +226,40 @@
       "kat": "KÜÇÜK KIZ GELİŞİM LİGİ",
       "maclar": [
         {
-          "saat": "18.00",
-          "ev": "Avcılar Atak",
-          "dep": "Avcılar Tanyıldızı",
-          "skor": "3-0"
-        },
-        {
-          "saat": "18.00",
-          "ev": "Kafkas Kartalları B",
-          "dep": "Mimar Sinan Ortaokulu",
-          "skor": "3-0"
-        },
-        {
-          "saat": "19.30",
-          "ev": "Bizimkent İlkokulu B",
-          "dep": "Denge",
+          "saat": "11.30",
+          "ev": "Altın Adım Academy A",
+          "dep": "Avcılar Yankı A",
           "skor": ""
         },
         {
-          "saat": "19.30",
-          "ev": "Yankı A",
-          "dep": "Güneşli Akademi A",
-          "skor": "1-2"
+          "saat": "13.00",
+          "ev": "Göktürk Doğa B",
+          "dep": "Kuzey Işıkları",
+          "skor": ""
         },
         {
-          "saat": "19.30",
-          "ev": "Kağıthane Alfa A",
-          "dep": "Zeytinburnu Pars B",
-          "skor": "3-0"
+          "saat": "13.00",
+          "ev": "Altın Adım Academy B",
+          "dep": "Avcılar Yankı B",
+          "skor": ""
+        },
+        {
+          "saat": "15.00",
+          "ev": "Bizimkent İlkokulu A",
+          "dep": "Ulus Spor Akademi",
+          "skor": ""
+        },
+        {
+          "saat": "16.30",
+          "ev": "Beylikdüzü Beykent B",
+          "dep": "Büyükçekmece Albatros A",
+          "skor": ""
+        },
+        {
+          "saat": "18.00",
+          "ev": "Başarır",
+          "dep": "İstanbul Marmara A",
+          "skor": ""
         }
       ]
     },
@@ -85,16 +267,52 @@
       "kat": "MİDİ KIZ GELİŞİM LİGİ",
       "maclar": [
         {
-          "saat": "18.00",
-          "ev": "Anadolu Olimpik A",
-          "dep": "Trend İstanbul B",
-          "skor": "3-0"
+          "saat": "10.00",
+          "ev": "Altınyıldız A",
+          "dep": "Sultangazi Olimpik A",
+          "skor": ""
+        },
+        {
+          "saat": "10.00",
+          "ev": "Atakent Atletik A",
+          "dep": "Avrupa Voleybol Akademi A",
+          "skor": ""
+        },
+        {
+          "saat": "11.30",
+          "ev": "Thy",
+          "dep": "Bahçekent Voleybol A",
+          "skor": ""
+        },
+        {
+          "saat": "13.00",
+          "ev": "Atakent 34 A",
+          "dep": "Toki Avrupa A",
+          "skor": ""
+        },
+        {
+          "saat": "14.30",
+          "ev": "Atakent 34 B",
+          "dep": "Üç Zirve",
+          "skor": ""
+        },
+        {
+          "saat": "15.00",
+          "ev": "Küçükçekmece Voleybol",
+          "dep": "Bask",
+          "skor": ""
+        },
+        {
+          "saat": "17.00",
+          "ev": "Çınar Atletik",
+          "dep": "Güngören Voleybol",
+          "skor": ""
         },
         {
           "saat": "19.30",
-          "ev": "Anka Anadolu A",
-          "dep": "Ertuğrul Gazi B",
-          "skor": "3-0"
+          "ev": "Başarır A",
+          "dep": "Kuzey Yıldızları B",
+          "skor": ""
         }
       ]
     }
