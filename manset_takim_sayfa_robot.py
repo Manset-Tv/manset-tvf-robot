@@ -3,7 +3,6 @@ from manset_genc_kiz_robot import download_excel, parse_girls_for_date, wp_heade
 
 PILOT_KOD = "GKSL"
 PILOT_AD = "Genç Kız Süper Lig"
-GUN_SAYISI = 14
 
 def slugify(s):
     s = s.lower()
@@ -17,20 +16,19 @@ def takim_html(takim, maclar):
     gelecek = [m for m in maclar if m["tarih"] >= bugun]
     gecmis = [m for m in maclar if m["tarih"] < bugun]
     h = []
-    h.append(f'<div style="font-family:Arial,sans-serif;max-width:760px;margin:0 auto">')
+    h.append('<div style="font-family:Arial,sans-serif;max-width:760px;margin:0 auto">')
     h.append(f'<div style="background:#111;color:#fff;border-radius:14px;padding:22px;text-align:center">'
              f'<div style="font-size:26px;font-weight:800">{takim}</div>'
              f'<div style="color:#ff7a00;font-weight:700;margin-top:6px">{PILOT_AD}</div></div>')
     if gelecek:
         m = gelecek[0]
-        rakip = m["dep"] if m["ev"] == takim else m["ev"]
-        h.append(f'<h3 style="color:#ff7a00">Sıradaki Maç</h3>')
+        h.append('<h3 style="color:#ff7a00">Sıradaki Maç</h3>')
         h.append(f'<div style="border:2px solid #ff7a00;border-radius:14px;padding:18px;text-align:center">'
                  f'<div style="font-size:20px;font-weight:800">{m["ev"]} - {m["dep"]}</div>'
                  f'<div style="margin-top:8px">{m["tarih"].strftime("%d.%m.%Y")} &bull; {m["saat"]}</div>'
                  f'<div style="color:#555;margin-top:4px">{m.get("salon","")}</div></div>')
     else:
-        h.append('<p>Bu hafta planlanmış maç bulunmuyor.</p>')
+        h.append('<p>Planlanmış maç bulunmuyor. Yeni hafta fikstürü açıklanınca burada görünecek.</p>')
     if len(gelecek) > 1:
         h.append('<h3 style="color:#ff7a00">Yaklaşan Maçlar</h3><ul>')
         for m in gelecek[1:]:
@@ -38,7 +36,7 @@ def takim_html(takim, maclar):
         h.append('</ul>')
     if gecmis:
         h.append('<h3 style="color:#ff7a00">Son Maçlar</h3><ul>')
-        for m in gecmis[-3:]:
+        for m in gecmis[-5:]:
             h.append(f'<li>{m["tarih"].strftime("%d.%m.%Y")} &bull; {m["ev"]} - {m["dep"]}</li>')
         h.append('</ul>')
     h.append('<p style="text-align:center;color:#777">Manşet TV &bull; Altyapı Voleybolunun Sesi</p></div>')
@@ -66,7 +64,7 @@ def main():
     xlsx = download_excel()
     bugun = datetime.datetime.now(TR).date()
     takimlar = {}
-    for i in range(GUN_SAYISI):
+    for i in range(-30, 15):
         gun = bugun + datetime.timedelta(days=i)
         for m in parse_girls_for_date(xlsx, gun):
             if m.get("kod") != PILOT_KOD:
