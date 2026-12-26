@@ -78,7 +78,7 @@
           "saat": "10.00",
           "ev": "Silivri Kadıköy Spor",
           "dep": "Es Voleybol",
-          "skor": ""
+          "skor": "0-3"
         }
       ]
     },
@@ -270,13 +270,13 @@
           "saat": "10.00",
           "ev": "Altınyıldız A",
           "dep": "Sultangazi Olimpik A",
-          "skor": ""
+          "skor": "0-3"
         },
         {
           "saat": "10.00",
           "ev": "Atakent Atletik A",
           "dep": "Avrupa Voleybol Akademi A",
-          "skor": ""
+          "skor": "3-0"
         },
         {
           "saat": "11.30",
