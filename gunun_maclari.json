@@ -163,7 +163,7 @@
           "saat": "11.30",
           "ev": "Smaç B",
           "dep": "Bizimkent Voleybol",
-          "skor": ""
+          "skor": "3-1"
         },
         {
           "saat": "16.00",
@@ -232,7 +232,7 @@
           "saat": "11.30",
           "ev": "Best Akademi",
           "dep": "Bahçekent Voleybol B",
-          "skor": ""
+          "skor": "2-1"
         },
         {
           "saat": "11.30",
@@ -250,13 +250,13 @@
           "saat": "11.30",
           "ev": "Üsküdar Marmara",
           "dep": "Dev Adım İstanbul A",
-          "skor": ""
+          "skor": "1-2"
         },
         {
           "saat": "12.30",
           "ev": "Altın Adım Academy B",
           "dep": "Beykent Basketbol",
-          "skor": ""
+          "skor": "1-2"
         },
         {
           "saat": "13.00",
@@ -285,8 +285,8 @@
         {
           "saat": "13.00",
           "ev": "Dev Adım İstanbul B",
-          "dep": "İstanbul Yıldızları A",
-          "skor": ""
+          "dep": "(H) - İstanbul Yıldızları A",
+          "skor": "3-0"
         },
         {
           "saat": "14.00",
