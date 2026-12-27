@@ -50,7 +50,7 @@
           "saat": "19.00",
           "ev": "Çengelköy Voleybol",
           "dep": "Ataşehir Kartalları",
-          "skor": ""
+          "skor": "3-0"
         }
       ]
     },
@@ -117,7 +117,7 @@
           "saat": "19.00",
           "ev": "Dev Anadolu Yıldızları A",
           "dep": "Tuzla Mercan A",
-          "skor": ""
+          "skor": "0-3"
         },
         {
           "saat": "20.30",
@@ -186,13 +186,13 @@
           "saat": "18.30",
           "ev": "Yakamoz",
           "dep": "Pendik Güzelyalı",
-          "skor": ""
+          "skor": "2-1"
         },
         {
           "saat": "20.00",
           "ev": "Kızıltoprak 2004",
-          "dep": "Naim Süleymanoğlu",
-          "skor": ""
+          "dep": "(H) - Naim Süleymanoğlu",
+          "skor": "3-0"
         }
       ]
     },
@@ -334,7 +334,7 @@
           "saat": "18.00",
           "ev": "Başarır A",
           "dep": "Parlayan Yıldızlar B",
-          "skor": ""
+          "skor": "2-1"
         },
         {
           "saat": "18.00",
