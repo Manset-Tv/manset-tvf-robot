@@ -140,13 +140,13 @@
           "saat": "14.30",
           "ev": "İtü Gvo",
           "dep": "Bileke",
-          "skor": ""
+          "skor": "1-3"
         },
         {
           "saat": "15.00",
           "ev": "Beylikdüzü Beykent A",
           "dep": "Çatalca Bld",
-          "skor": ""
+          "skor": "3-0"
         }
       ]
     },
@@ -203,7 +203,7 @@
           "saat": "15.30",
           "ev": "Vefa A",
           "dep": "Avcılar Ambarlı A",
-          "skor": ""
+          "skor": "0-3"
         }
       ]
     },
@@ -322,7 +322,7 @@
           "saat": "16.00",
           "ev": "Avcılar Borusan B",
           "dep": "Atakent Elit A",
-          "skor": ""
+          "skor": "0-3"
         },
         {
           "saat": "16.30",
