@@ -6,7 +6,7 @@ TR = ZoneInfo("Europe/Istanbul")
 WP_URL = os.environ.get("WP_URL", "https://mansett-tv.com.tr").rstrip("/")
 WP_USER = os.environ.get("WP_USER", "")
 WP_PASS = os.environ.get("WP_APP_PASSWORD", "")
-TVF = "https://tvf.org.tr/wp-json/sportspress/v2"
+TVF = "https://tvf.org.tr/"
 SEZON = 124
 GRUPLAR = [
     ("Uzman Posta Kadınlar 2. Ligi", "1. Grup", 105),
@@ -25,9 +25,11 @@ def wp_headers():
 def tvf_get(yol, league):
     hepsi, sayfa = [], 1
     while True:
-        r = requests.get(f"{TVF}/{yol}",
-                         params={"season": SEZON, "league": league, "per_page": 50, "page": sayfa},
+        r = requests.get(TVF, params={"rest_route": f"/sportspress/v2/{yol}",
+                                      "season": SEZON, "league": league,
+                                      "per_page": 50, "page": sayfa},
                          headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
+        print(" TVF", yol, league, "sayfa", sayfa, "durum", r.status_code)
         if r.status_code != 200:
             break
         veri = r.json()
@@ -44,7 +46,7 @@ def takim_adi(t):
 
 def takim_detay(tid):
     try:
-        r = requests.get(f"{TVF}/teams/{tid}", params={"_embed": "1"},
+        r = requests.get(TVF, params={"rest_route": f"/sportspress/v2/teams/{tid}", "_embed": "1"},
                          headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
         if r.status_code != 200:
             return "", ""
