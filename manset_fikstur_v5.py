@@ -1,4 +1,3 @@
-
 """Manset TV - Altyapi Haftalik Fikstur Robotu
 Her cuma 12.30 (TR) calisir. Kaynak sayfadaki EN USTTEKI (en yeni) HAFTA
 Excel'ini alir, 5 ayri fikstur haberi basar. Maci olmayan ligde haber basmaz.
@@ -41,6 +40,31 @@ def parse_turkish_date(text):
     ay = norm(m.group(2))
     mp = {"OCAK":1,"SUBAT":2,"MART":3,"NISAN":4,"MAYIS":5,"HAZIRAN":6,"TEMMUZ":7,"AGUSTOS":8,"EYLUL":9,"EKIM":10,"KASIM":11,"ARALIK":12}
     return datetime.date(int(m.group(3)), mp[ay], int(m.group(1))) if ay in mp else None
+
+def parse_saat(a):
+    """18:30, 18.30, 18,30, Excel saati ve Excel ondaligi (0.77) hepsini tanir."""
+    if a is None: return ""
+    if hasattr(a, "strftime"): return a.strftime("%H:%M")
+    if isinstance(a, (int, float)) and 0 < a < 1:  # Excel saat ondaligi
+        dk = round(a * 24 * 60)
+        return f"{dk//60:02d}:{dk%60:02d}"
+    m = re.search(r"(\d{1,2})[:.,](\d{2})", str(a))
+    if not m: return ""
+    saat, dakika = int(m.group(1)), int(m.group(2))
+    if saat > 23 or dakika > 59: return ""
+    return f"{saat:02d}:{dakika:02d}"
+
+def kort_bul(*hucreler):
+    """Hucrelerde Kort 1 / KORT2 / Kort-3 gibi yazim varsa 'Kort 1' dondurur."""
+    for h in hucreler:
+        m = re.search(r"KORT\s*[-.]?\s*(\d+)", norm(h))
+        if m: return f"Kort {m.group(1)}"
+    return ""
+
+def salon_birlestir(salon, kort):
+    salon = re.sub(r"\s*[-/]?\s*KORT\s*[-.]?\s*\d+\s*$", "", str(salon or "").strip(), flags=re.I).strip(" -/")
+    if salon and kort: return f"{salon} - {kort}"
+    return salon or kort
 
 def download_excel():
     if LOCAL_EXCEL:
@@ -98,20 +122,30 @@ def parse_excel(xlsx):
     hafta = int(m.group(1)) if m else None
     print("Sayfa:", ws.title, "| Hafta:", hafta)
     maclar = []
-    cur_date, cur_salon = None, ""
+    cur_date, cur_salon, cur_kort = None, "", ""
     for row in ws.iter_rows(values_only=True):
         a,b,c,d,e,f = (list(row)+[None]*6)[:6]
         if b and isinstance(b,str) and parse_turkish_date(b):
             cur_date = parse_turkish_date(b)
+            cur_kort = kort_bul(f, b)
             if f and len(str(f).strip())>3: cur_salon = str(f).strip()
             continue
-        saat = ""
-        if a is not None:
-            saat = a.strftime("%H:%M") if hasattr(a,"strftime") else (re.search(r"(\d{1,2}:\d{2})",str(a)).group(1) if re.search(r"(\d{1,2}:\d{2})",str(a)) else "")
-        if not saat or not b or not c or not cur_date: continue
+        saat = parse_saat(a)
+        if not saat or not b or not c or not cur_date:
+            # Mac satiri degil ama Kort basligi olabilir (orn. tek basina "Kort 2")
+            k = kort_bul(a, b, c, e, f)
+            if k and not saat: cur_kort = k
+            continue
         kod = re.sub(r"[^A-Z0-9]","",norm(d))
         kod = TAKMA.get(kod, kod)
-        maclar.append({"kod":kod,"tarih":cur_date,"saat":saat,"ev":str(b).strip(),"dep":str(c).strip(),"salon":cur_salon,"grup":str(e).strip() if e else ""})
+        # Mac satirinda salon/kort bilgisi varsa guncelle
+        satir_kort = kort_bul(f, e)
+        if satir_kort: cur_kort = satir_kort
+        if f and len(str(f).strip())>3 and "KORT" not in norm(f):
+            cur_salon = str(f).strip()
+        grup = str(e).strip() if e and "KORT" not in norm(e) else ""
+        maclar.append({"kod":kod,"tarih":cur_date,"saat":saat,"ev":str(b).strip(),"dep":str(c).strip(),
+                       "salon":salon_birlestir(cur_salon, cur_kort),"grup":grup})
     return hafta, maclar
 
 def build_html(lig_adi, hafta, kategoriler, maclar):
