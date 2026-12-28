@@ -6,7 +6,7 @@ TR = ZoneInfo("Europe/Istanbul")
 WP_URL = os.environ.get("WP_URL", "https://mansett-tv.com.tr").rstrip("/")
 WP_USER = os.environ.get("WP_USER", "")
 WP_PASS = os.environ.get("WP_APP_PASSWORD", "")
-TVF = "https://tvf.org.tr/"
+【entity-TVF¦canonical_name=TVF】 = "https://tvf.org.tr/"
 SEZON = 124
 GRUPLAR = [
     ("Uzman Posta Kadınlar 2. Ligi", "1. Grup", 105),
@@ -17,6 +17,12 @@ GRUPLAR = [
 ]
 GUNLER = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"]
 AYLAR = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"]
+BASLIK = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "tr-TR,tr;q=0.9,en;q=0.8",
+    "Referer": "https://tvf.org.tr/lig/kadinlar-2-ligi?sekme=puan-durumu",
+}
 
 def wp_headers():
     return {"Authorization": "Basic " + base64.b64encode(f"{WP_USER}:{WP_PASS}".encode()).decode(),
@@ -28,11 +34,16 @@ def tvf_get(yol, league):
         r = requests.get(TVF, params={"rest_route": f"/sportspress/v2/{yol}",
                                       "season": SEZON, "league": league,
                                       "per_page": 50, "page": sayfa},
-                         headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
+                         headers=BASLIK, timeout=60)
         print(" TVF", yol, league, "sayfa", sayfa, "durum", r.status_code)
         if r.status_code != 200:
+            print("  cevap:", r.text[:300])
             break
-        veri = r.json()
+        try:
+            veri = r.json()
+        except Exception:
+            print("  JSON degil, gelen:", r.text[:300])
+            break
         if not veri:
             break
         hepsi.extend(veri)
@@ -47,7 +58,7 @@ def takim_adi(t):
 def takim_detay(tid):
     try:
         r = requests.get(TVF, params={"rest_route": f"/sportspress/v2/teams/{tid}", "_embed": "1"},
-                         headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+                         headers=BASLIK, timeout=30)
         if r.status_code != 200:
             return "", ""
         d = r.json()
