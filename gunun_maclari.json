@@ -11,6 +11,92 @@
           "skor": ""
         }
       ]
+    },
+    {
+      "kat": "GENÇ KIZ SÜPER LİG",
+      "maclar": [
+        {
+          "saat": "18.00",
+          "ev": "Beşiktaş",
+          "dep": "Eczacıbaşı",
+          "skor": ""
+        },
+        {
+          "saat": "18.00",
+          "ev": "Eyüpsultan Bld",
+          "dep": "Fenerbahçe",
+          "skor": ""
+        },
+        {
+          "saat": "18.00",
+          "ev": "Beylikdüzü 2021",
+          "dep": "Pegasus",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Silivri Çağrıbey",
+          "dep": "Ümraniye Bld",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Thy",
+          "dep": "Marmara Akademi",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "KÜÇÜK KIZ SÜPER LİG",
+      "maclar": [
+        {
+          "saat": "19.30",
+          "ev": "Pegasus",
+          "dep": "Merve Dalbeler",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "MİDİ KIZ SÜPER LİG",
+      "maclar": [
+        {
+          "saat": "19.30",
+          "ev": "Galatasaray",
+          "dep": "Saydam Akademi",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "KÜÇÜK KIZ GELİŞİM LİGİ",
+      "maclar": [
+        {
+          "saat": "18.00",
+          "ev": "Ava A",
+          "dep": "Fly A",
+          "skor": ""
+        },
+        {
+          "saat": "18.00",
+          "ev": "Yankı Gelişim B",
+          "dep": "Silivri Kadıköy",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Ava B",
+          "dep": "Ulu Sk",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Yankı Gelişim A",
+          "dep": "Avcılar Ambarlı B",
+          "skor": ""
+        }
+      ]
     }
   ]
 }
