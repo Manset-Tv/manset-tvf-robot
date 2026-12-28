@@ -1,60 +1,25 @@
 {
-  "tarih": "28.12.2026",
+  "tarih": "29.12.2026",
   "gruplar": [
-    {
-      "kat": "2. LİG KADIN",
-      "maclar": [
-        {
-          "saat": "18.00",
-          "ev": "Can Milan Atletik",
-          "dep": "Alp Spor",
-          "skor": "3-0"
-        }
-      ]
-    },
     {
       "kat": "GENÇ KIZ SÜPER LİG",
       "maclar": [
         {
           "saat": "18.00",
-          "ev": "Beşiktaş",
-          "dep": "Eczacıbaşı",
-          "skor": "0-3"
-        },
-        {
-          "saat": "18.00",
-          "ev": "Eyüpsultan Bld",
-          "dep": "Fenerbahçe",
-          "skor": "0-3"
-        },
-        {
-          "saat": "18.00",
-          "ev": "Beylikdüzü 2021",
-          "dep": "Pegasus",
-          "skor": "3-0"
-        },
-        {
-          "saat": "19.30",
-          "ev": "Silivri Çağrıbey",
-          "dep": "Ümraniye Bld",
-          "skor": "3-0"
-        },
-        {
-          "saat": "19.30",
-          "ev": "Thy",
-          "dep": "Marmara Akademi",
-          "skor": "3-1"
+          "ev": "Bahçelievler Bld",
+          "dep": "İbb",
+          "skor": ""
         }
       ]
     },
     {
-      "kat": "KÜÇÜK KIZ SÜPER LİG",
+      "kat": "YILDIZ KIZ SÜPER LİG",
       "maclar": [
         {
           "saat": "19.30",
-          "ev": "Pegasus",
-          "dep": "Merve Dalbeler",
-          "skor": "0-3"
+          "ev": "Beşiktaş",
+          "dep": "Konak",
+          "skor": ""
         }
       ]
     },
@@ -62,10 +27,44 @@
       "kat": "MİDİ KIZ SÜPER LİG",
       "maclar": [
         {
+          "saat": "18.00",
+          "ev": "Bizimkent Sk A",
+          "dep": "Vakıfbank",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "GENÇ KIZ GELİŞİM LİGİ",
+      "maclar": [
+        {
+          "saat": "18.00",
+          "ev": "Beykoz Atletik",
+          "dep": "Ataşehir Kartalları",
+          "skor": ""
+        },
+        {
           "saat": "19.30",
-          "ev": "Galatasaray",
-          "dep": "Saydam Akademi",
-          "skor": "3-2"
+          "ev": "Doğu Akademi",
+          "dep": "Kuzey Yıldızları",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "YILDIZ KIZ GELİŞİM LİGİ",
+      "maclar": [
+        {
+          "saat": "18.00",
+          "ev": "Üsküdar Marmara",
+          "dep": "Maltepe Yıldız",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Bcv Sk",
+          "dep": "Emlak Konut Ortaokulu",
+          "skor": ""
         }
       ]
     },
@@ -74,27 +73,33 @@
       "maclar": [
         {
           "saat": "18.00",
-          "ev": "Ava A",
-          "dep": "Fly A",
-          "skor": "0-3"
+          "ev": "Gövez",
+          "dep": "Sporist",
+          "skor": ""
         },
         {
           "saat": "18.00",
-          "ev": "Yankı Gelişim B",
-          "dep": "Silivri Kadıköy",
-          "skor": "2-1"
+          "ev": "Arnavutköy Bld",
+          "dep": "Final İnşaat",
+          "skor": ""
         },
         {
           "saat": "19.30",
-          "ev": "Ava B",
-          "dep": "Ulu Sk",
-          "skor": "2-1"
+          "ev": "Tepes",
+          "dep": "Avcılar Alsancak",
+          "skor": ""
         },
         {
           "saat": "19.30",
-          "ev": "(H) - Yankı Gelişim A",
-          "dep": "Avcılar Ambarlı B",
-          "skor": "0-3"
+          "ev": "Petna",
+          "dep": "Eroğlu",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Vadi B",
+          "dep": "Yeni Yapı B",
+          "skor": ""
         }
       ]
     }
