@@ -1,124 +1,163 @@
-import datetime, os, re, requests
-from manset_genc_kiz_robot import download_excel, parse_girls_for_date, wp_headers, WP_URL, TR
-from manset_kiz_altyapi_sonuc_robot import getres
-from manset_altyapi_puan_robot import BASE, get_options, select_by_text, get_table_html
-from playwright.sync_api import sync_playwright
+"""Manset TV - Takim Sayfalari Robotu"""
+import os, html, datetime, requests, base64
+from zoneinfo import ZoneInfo
 
-PILOT_KOD = "GKSL"
-PILOT_AD = "Genç Kız Süper Lig"
+TR = ZoneInfo("Europe/Istanbul")
+WP_URL = os.environ.get("WP_URL", "https://mansett-tv.com.tr").rstrip("/")
+WP_USER = os.environ.get("WP_USER", "")
+WP_PASS = os.environ.get("WP_APP_PASSWORD", "")
+TVF = "https://tvf.org.tr/wp-json/sportspress/v2"
+SEZON = 124
+GRUPLAR = [
+    ("Uzman Posta Kadınlar 2. Ligi", "1. Grup", 105),
+    ("Uzman Posta Kadınlar 2. Ligi", "2. Grup", 119),
+    ("Uzman Posta Kadınlar 2. Ligi", "3. Grup", 120),
+    ("Uzman Posta Kadınlar 2. Ligi", "4. Grup", 121),
+    ("Erkekler 2. Ligi", "2. Grup", 111),
+]
+GUNLER = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"]
+AYLAR = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"]
 
-def norm(s):
-    s = str(s).lower()
-    for a, b in (("ç","c"),("ğ","g"),("ı","i"),("ö","o"),("ş","s"),("ü","u")):
-        s = s.replace(a, b)
-    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+def wp_headers():
+    return {"Authorization": "Basic " + base64.b64encode(f"{WP_USER}:{WP_PASS}".encode()).decode(),
+            "Content-Type": "application/json"}
 
-def slugify(s):
-    return norm(s).replace(" ", "-")
+def tvf_get(yol, league):
+    hepsi, sayfa = [], 1
+    while True:
+        r = requests.get(f"{TVF}/{yol}",
+                         params={"season": SEZON, "league": league, "per_page": 50, "page": sayfa},
+                         headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
+        if r.status_code != 200:
+            break
+        veri = r.json()
+        if not veri:
+            break
+        hepsi.extend(veri)
+        if len(veri) < 50:
+            break
+        sayfa += 1
+    return hepsi
 
-def arma(takim):
-    dosya = f"logolar/{slugify(takim)}.png"
-    if os.path.exists(dosya):
-        url = f"https://raw.githubusercontent.com/Manset-Tv/manset-tvf-robot/main/{dosya}"
-        return f'<img src="{url}" alt="{takim}" style="width:84px;height:84px;object-fit:contain;background:#fff;border-radius:50%;padding:8px">'
-    harfler = "".join(k[0] for k in takim.split()[:2]).upper()
-    return (f'<div style="width:84px;height:84px;margin:0 auto;background:#ff7a00;color:#fff;'
-            f'border-radius:50%;display:flex;align-items:center;justify-content:center;'
-            f'font-size:32px;font-weight:800">{harfler}</div>')
+def takim_adi(t):
+    return html.unescape((t.get("title") or {}).get("rendered", "")).strip()
 
-def sonuc_satiri(m):
-    sets = f' <span style="color:#666">({m["sets"]})</span>' if m.get("sets") else ""
-    return f'{m["tarih"].strftime("%d.%m.%Y")} &bull; {m["home"]} <b>{m["a"]}-{m["b"]}</b> {m["away"]}{sets}'
-
-def puan_tablosu():
-    tablolar = []
+def takim_detay(tid):
     try:
-        with sync_playwright() as p:
-            browser = p.chromium.launch(headless=True)
-            page = browser.new_page()
-            page.goto(BASE, timeout=60000)
-            page.wait_for_timeout(3000)
-            for cins in get_options(page, 1):
-                if "kadin" not in norm(cins):
-                    continue
-                select_by_text(page, 1, cins); page.wait_for_timeout(2000)
-                for kat in get_options(page, 2):
-                    if "genc" not in norm(kat):
-                        continue
-                    select_by_text(page, 2, kat); page.wait_for_timeout(2000)
-                    for kume in get_options(page, 3):
-                        if "super" not in norm(kume):
-                            continue
-                        select_by_text(page, 3, kume); page.wait_for_timeout(2000)
-                        for yar in get_options(page, 4):
-                            select_by_text(page, 4, yar); page.wait_for_timeout(2500)
-                            html = get_table_html(page)
-                            print("Puan tablosu:", yar, len(html) if html else 0, flush=True)
-                            if html:
-                                tablolar.append(html)
-            browser.close()
+        r = requests.get(f"{TVF}/teams/{tid}", params={"_embed": "1"},
+                         headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+        if r.status_code != 200:
+            return "", ""
+        d = r.json()
+        medya = ((d.get("_embedded") or {}).get("wp:featuredmedia") or [{}])[0]
+        return takim_adi(d), medya.get("source_url", "") or ""
     except Exception as e:
-        print("Puan hatasi:", repr(e), flush=True)
-    return tablolar
+        print("Takim detayi alinamadi:", tid, e)
+        return "", ""
 
-def takim_html(takim, maclar, sonuclar, tablolar):
-    bugun = datetime.datetime.now(TR).date()
-    gelecek = [m for m in maclar if m["tarih"] >= bugun]
-    h = ['<div style="font-family:Arial,sans-serif;max-width:760px;margin:0 auto">']
-    h.append('<style>.manset-puan table{width:100%;border-collapse:collapse;font-size:13px}'
-             '.manset-puan th{background:#111;color:#fff;padding:6px 4px}'
-             '.manset-puan td{padding:6px 4px;border-bottom:1px solid #eee;text-align:center}'
-             '.manset-puan td:nth-child(2){text-align:left;font-weight:700}'
-             '.manset-puan th:first-child,.manset-puan td:first-child{display:none}</style>')
-    h.append(f'<div style="background:#111;color:#fff;border-radius:14px;padding:22px;text-align:center">'
-             f'{arma(takim)}'
-             f'<div style="font-size:26px;font-weight:800;margin-top:10px">{takim}</div>'
-             f'<div style="color:#ff7a00;font-weight:700;margin-top:6px">{PILOT_AD}</div></div>')
+def mac_satiri(m):
+    tarih = datetime.datetime.fromisoformat(m["date"])
+    tarih_txt = f"{tarih.day} {AYLAR[tarih.month-1]} {GUNLER[tarih.weekday()]} {tarih:%H:%M}"
+    ev_id, dep_id = (m.get("teams") or [None, None])[:2]
+    sonuclar = m.get("results") or {}
+    ev_main = (sonuclar.get(str(ev_id)) or {}).get("main", "") if ev_id else ""
+    dep_main = (sonuclar.get(str(dep_id)) or {}).get("main", "") if dep_id else ""
+    return tarih, tarih_txt, ev_id, dep_id, ev_main, dep_main
 
-    h.append('<h3 style="color:#ff7a00">Son Maç</h3>')
-    if sonuclar:
-        m = sonuclar[-1]
-        sets = f'<div style="color:#666;margin-top:6px">{m["sets"]}</div>' if m.get("sets") else ""
-        h.append(f'<div style="border:2px solid #111;border-radius:14px;padding:18px;text-align:center">'
-                 f'<div style="font-size:19px;font-weight:800">{m["home"]} {m["a"]}-{m["b"]} {m["away"]}</div>'
-                 f'{sets}<div style="margin-top:8px;color:#555">{m["tarih"].strftime("%d.%m.%Y")} &bull; {m.get("salon","")}</div></div>')
+def sayfa_html(lig, grup, ad, logo, sira, veri, maclar, adlar, takim_id):
+    logo_html = (f'<img src="{html.escape(logo)}" style="width:110px;height:110px;'
+                 f'object-fit:contain;background:#fff;border-radius:50%;padding:8px">') if logo else ""
+    def kutu(deger, etiket, turuncu=False):
+        stil = "background:#f26522;color:#fff" if turuncu else "background:#f4f4f4"
+        return (f'<div style="flex:1;{stil};padding:14px">'
+                f'<div style="font-size:26px;font-weight:bold">{deger}</div><div>{etiket}</div></div>')
+    bugun = datetime.datetime.now(TR).replace(tzinfo=None)
+    oynanan, gelecek = [], []
+    for m in maclar:
+        if takim_id not in (m.get("teams") or []):
+            continue
+        tarih, tarih_txt, ev_id, dep_id, ev_main, dep_main = mac_satiri(m)
+        ev_ad, dep_ad = adlar.get(ev_id, "?"), adlar.get(dep_id, "?")
+        if ev_main != "" and dep_main != "":
+            oynanan.append((tarih, f"<strong>{html.escape(ev_ad)} {ev_main} - {dep_main} "
+                                   f"{html.escape(dep_ad)}</strong><br>{tarih_txt}"))
+        elif tarih >= bugun:
+            gelecek.append((tarih, f"<strong>{html.escape(ev_ad)} - {html.escape(dep_ad)}</strong><br>{tarih_txt}"))
+    oynanan.sort(reverse=True)
+    gelecek.sort()
+    son = oynanan[0][1] if oynanan else "Henüz maç oynanmadı"
+    siradaki = gelecek[0][1] if gelecek else "Fikstür belli değil"
+    oncekiler = "<br><br>".join(x[1] for x in oynanan[1:6]) or "Önceki maç yok"
+    return f"""<div style="max-width:800px;margin:0 auto;font-family:Arial,sans-serif">
+  <div style="background:#111;color:#fff;padding:24px;text-align:center;border-bottom:6px solid #f26522">
+    {logo_html}
+    <div style="font-size:28px;font-weight:bold;margin-top:10px">{html.escape(ad.upper())}</div>
+    <div style="color:#f26522;font-weight:bold;margin-top:6px">{html.escape(lig.upper())} • {html.escape(grup.upper())}</div>
+  </div>
+  <div style="display:flex;gap:12px;margin:16px 0;text-align:center">
+    {kutu(str(sira)+".","SIRA")}{kutu(veri.get("p","-"),"MAÇ")}{kutu(veri.get("w","-"),"GALİBİYET")}{kutu(veri.get("l","-"),"MAĞLUBİYET")}{kutu(veri.get("pts","-"),"PUAN",True)}
+  </div>
+  <h3 style="border-left:6px solid #f26522;padding-left:10px">SON MAÇ</h3>
+  <p style="background:#f4f4f4;padding:14px">{son}</p>
+  <h3 style="border-left:6px solid #f26522;padding-left:10px">SIRADAKİ MAÇ</h3>
+  <p style="background:#f4f4f4;padding:14px">{siradaki}</p>
+  <h3 style="border-left:6px solid #f26522;padding-left:10px">ÖNCEKİ MAÇLAR</h3>
+  <p style="background:#f4f4f4;padding:14px">{oncekiler}</p>
+  <p><em>Kaynak: 【entity-Türkiye Voleybol Federasyonu¦canonical_name=Türkiye Voleybol Federasyonu】</em></p>
+</div>"""
+
+def sayfa_yaz(baslik, slug, icerik):
+    r = requests.get(f"{WP_URL}/?rest_route=/wp/v2/pages",
+                     params={"slug": slug, "status": "publish,draft"},
+                     headers=wp_headers(), timeout=30)
+    mevcut = r.json() if r.status_code == 200 else []
+    payload = {"title": baslik, "slug": slug, "content": icerik, "status": "publish"}
+    if mevcut:
+        pid = mevcut[0]["id"]
+        r = requests.post(f"{WP_URL}/?rest_route=/wp/v2/pages/{pid}",
+                          json=payload, headers=wp_headers(), timeout=30)
+        print("GUNCELLENDI:", baslik, r.status_code)
     else:
-        h.append('<p>Son maç sonucu bulunamadı.</p>')
+        r = requests.post(f"{WP_URL}/?rest_route=/wp/v2/pages",
+                          json=payload, headers=wp_headers(), timeout=30)
+        print("OLUSTURULDU:", baslik, r.status_code)
 
-    h.append('<h3 style="color:#ff7a00">Sıradaki Maç</h3>')
-    if gelecek:
-        m = gelecek[0]
-        h.append(f'<div style="border:2px solid #ff7a00;border-radius:14px;padding:18px;text-align:center">'
-                 f'<div style="font-size:19px;font-weight:800">{m["ev"]} - {m["dep"]}</div>'
-                 f'<div style="margin-top:8px">{m["tarih"].strftime("%d.%m.%Y")} &bull; {m["saat"]}</div>'
-                 f'<div style="color:#555;margin-top:4px">{m.get("salon","")}</div></div>')
-    else:
-        h.append('<p>Planlanmış maç bulunmuyor. Yeni hafta fikstürü açıklanınca burada görünecek.</p>')
+def main():
+    takimlar_sayfasi = ['<div style="max-width:800px;margin:0 auto;font-family:Arial,sans-serif">']
+    for lig, grup, league in GRUPLAR:
+        puan = tvf_get("standings", league)
+        maclar = tvf_get("events", league)
+        print(lig, grup, "| puan kaydi:", len(puan), "| mac:", len(maclar))
+        if not puan:
+            continue
+        tablo = puan[0]
+        takimlar = tablo.get("teams") or []
+        veriler = tablo.get("data") or {}
+        adlar, logolar = {}, {}
+        for tid in {t for m in maclar for t in (m.get("teams") or [])} | {t["id"] for t in takimlar}:
+            ad, logo = takim_detay(tid)
+            if ad:
+                adlar[tid] = ad
+            if logo:
+                logolar[tid] = logo
+        takimlar_sayfasi.append(
+            f'<h3 style="background:#111;color:#fff;padding:12px;border-bottom:4px solid #f26522">'
+            f'{html.escape(lig.upper())} • {html.escape(grup.upper())}</h3>')
+        for sira, takim in enumerate(takimlar, 1):
+            ad = adlar.get(takim["id"]) or takim_adi(takim)
+            veri = veriler.get(str(takim["id"])) or {}
+            icerik = sayfa_html(lig, grup, ad, logolar.get(takim["id"], ""),
+                                sira, veri, maclar, adlar, takim["id"])
+            sayfa_yaz(ad, f"takim-{takim['id']}", icerik)
+            logo = logolar.get(takim["id"], "")
+            logo_html = (f'<img src="{html.escape(logo)}" style="width:36px;height:36px;'
+                         f'object-fit:contain;vertical-align:middle;margin-right:10px">') if logo else ""
+            takimlar_sayfasi.append(
+                f'<p style="background:#f4f4f4;padding:10px;margin:6px 0">'
+                f'<a href="{WP_URL}/takim-{takim["id"]}/" style="text-decoration:none;color:#111">'
+                f'{logo_html}<strong>{sira}. {html.escape(ad)}</strong> — {veri.get("pts","-")} puan</a></p>')
+    takimlar_sayfasi.append("</div>")
+    sayfa_yaz("Takımlar", "takimlar", "\n".join(takimlar_sayfasi))
 
-    h.append('<h3 style="color:#ff7a00">Puan Durumu</h3>')
-    uygun = [t for t in tablolar if norm(takim).split()[0] in norm(re.sub(r"<[^>]+>", " ", t))]
-    if uygun:
-        tablo = re.sub(r'<img[^>]*>', '', uygun[0])
-        tablo = re.sub(r'</?a[^>]*>', '', tablo)
-        ilk = takim.split()[0]
-        tablo = re.sub(re.escape(ilk), f'<mark style="background:#ff7a00;color:#fff;padding:2px 6px">{ilk}</mark>',
-                       tablo, count=1, flags=re.IGNORECASE)
-        h.append(f'<div class="manset-puan" style="overflow-x:auto">{tablo}</div>')
-    else:
-        h.append('<p>Puan durumu yakında burada olacak.</p>')
-
-    h.append('<h3 style="color:#ff7a00">Daha Önce Oynadığı Maçlar</h3>')
-    if len(sonuclar) > 1:
-        h.append('<ul>' + "".join(f'<li>{sonuc_satiri(m)}</li>' for m in reversed(sonuclar[:-1])) + '</ul>')
-    else:
-        h.append('<p>Önceki maç bulunamadı.</p>')
-
-    h.append('<p style="text-align:center;color:#777">Manşet TV &bull; Altyapı Voleybolunun Sesi</p></div>')
-    return "".join(h)
-
-def publish_page(title, slug, html):
-    base = WP_URL.split("/wp-json")[0].rstrip("/")
-    headers = wp_headers()
-    r = requests.get(f"{base}/?rest_route=/wp/v2/pages&slug={slug}", headers=headers, timeout=30)
-    data = r.json() if r.headers.get("content-type","").startswith("application/json") else []
-    payload = {"title":9
+if __name__ == "__main__":
+    main()
