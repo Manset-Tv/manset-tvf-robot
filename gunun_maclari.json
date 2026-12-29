@@ -1,14 +1,14 @@
 {
-  "tarih": "29.12.2026",
+  "tarih": "30.12.2026",
   "gruplar": [
     {
       "kat": "GENÇ KIZ SÜPER LİG",
       "maclar": [
         {
           "saat": "18.00",
-          "ev": "Bahçelievler Bld",
-          "dep": "İbb",
-          "skor": "0-3"
+          "ev": "Milan Atletik",
+          "dep": "Es Voleybol",
+          "skor": ""
         }
       ]
     },
@@ -16,90 +16,75 @@
       "kat": "YILDIZ KIZ SÜPER LİG",
       "maclar": [
         {
-          "saat": "19.30",
-          "ev": "Beşiktaş",
-          "dep": "Konak",
-          "skor": "3-0"
-        }
-      ]
-    },
-    {
-      "kat": "MİDİ KIZ SÜPER LİG",
-      "maclar": [
-        {
           "saat": "18.00",
-          "ev": "Bizimkent Sk A",
-          "dep": "Vakıfbank",
-          "skor": "1-3"
-        }
-      ]
-    },
-    {
-      "kat": "GENÇ KIZ GELİŞİM LİGİ",
-      "maclar": [
-        {
-          "saat": "18.00",
-          "ev": "Beykoz Atletik",
-          "dep": "Ataşehir Kartalları",
-          "skor": "1-2"
-        },
-        {
-          "saat": "19.30",
-          "ev": "Doğu Akademi",
-          "dep": "Kuzey Yıldızları",
-          "skor": "3-0"
-        }
-      ]
-    },
-    {
-      "kat": "YILDIZ KIZ GELİŞİM LİGİ",
-      "maclar": [
-        {
-          "saat": "18.00",
-          "ev": "Üsküdar Marmara",
-          "dep": "Maltepe Yıldız",
-          "skor": "1-2"
-        },
-        {
-          "saat": "19.30",
-          "ev": "Bcv Sk",
-          "dep": "Emlak Konut Ortaokulu",
-          "skor": "2-1"
-        }
-      ]
-    },
-    {
-      "kat": "KÜÇÜK KIZ GELİŞİM LİGİ",
-      "maclar": [
-        {
-          "saat": "18.00",
-          "ev": "Gövez",
-          "dep": "Sporist",
-          "skor": "0-3"
+          "ev": "Yeşilyurt",
+          "dep": "Başakşehir Bld",
+          "skor": ""
         },
         {
           "saat": "18.00",
-          "ev": "Arnavutköy Bld",
-          "dep": "Final İnşaat",
-          "skor": "2-1"
-        },
-        {
-          "saat": "19.30",
-          "ev": "Tepes",
-          "dep": "Avcılar Alsancak",
-          "skor": "3-0"
-        },
-        {
-          "saat": "19.30",
-          "ev": "Petna",
-          "dep": "Eroğlu",
+          "ev": "Pegasus",
+          "dep": "Eyüpsultan Bld B",
           "skor": ""
         },
         {
           "saat": "19.30",
-          "ev": "Vadi B",
+          "ev": "Tuzla Rekor",
+          "dep": "Silivri Çağrıbey",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Bizimkent Voleybol",
+          "dep": "Vakıfbank B",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Eyüpsultan Bld A",
+          "dep": "Bizimkent Sk",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "MİDİ KIZ GELİŞİM LİGİ",
+      "maclar": [
+        {
+          "saat": "18.00",
+          "ev": "Güven Atletik B",
+          "dep": "Merve Dalbeler B",
+          "skor": ""
+        },
+        {
+          "saat": "18.00",
+          "ev": "Sporist",
+          "dep": "Gövez A",
+          "skor": ""
+        },
+        {
+          "saat": "18.00",
+          "ev": "Star Akademi",
+          "dep": "Dünya Çocukları",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Yegem B",
           "dep": "Yeni Yapı B",
-          "skor": "2-1"
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Ulus Spor Akademi B",
+          "dep": "Büyükçekmece Albatros A",
+          "skor": ""
+        },
+        {
+          "saat": "19.30",
+          "ev": "Ufukcan Aydın B",
+          "dep": "Göztepe Akademi",
+          "skor": ""
         }
       ]
     }
