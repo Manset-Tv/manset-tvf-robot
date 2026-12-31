@@ -1,4 +1,96 @@
 {
-  "tarih": "31.12.2026",
-  "gruplar": []
+  "tarih": "01.01.2027",
+  "gruplar": [
+    {
+      "kat": "YILDIZ KIZ SÜPER LİG",
+      "maclar": [
+        {
+          "saat": "14.00",
+          "ev": "Eczacıbaşı A",
+          "dep": "Tuzla Rekor",
+          "skor": ""
+        },
+        {
+          "saat": "17.00",
+          "ev": "Sarıyer Bld",
+          "dep": "Ümraniye Bld",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "GENÇ KIZ GELİŞİM LİGİ",
+      "maclar": [
+        {
+          "saat": "15.30",
+          "ev": "Sezai Karakoç",
+          "dep": "Asya Kartalları Kamarin",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "YILDIZ KIZ GELİŞİM LİGİ",
+      "maclar": [
+        {
+          "saat": "15.30",
+          "ev": "Avcılar Borusan A",
+          "dep": "Bahçeşehir Avrupa Gelişim",
+          "skor": ""
+        },
+        {
+          "saat": "17.00",
+          "ev": "İstanbul Yıldızları",
+          "dep": "Yakamoz",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "KÜÇÜK KIZ GELİŞİM LİGİ",
+      "maclar": [
+        {
+          "saat": "14.00",
+          "ev": "Bahçelievler Bld A",
+          "dep": "Atakent 34 A",
+          "skor": ""
+        },
+        {
+          "saat": "15.30",
+          "ev": "Dostluk",
+          "dep": "Bosna Kartalları A",
+          "skor": ""
+        },
+        {
+          "saat": "17.00",
+          "ev": "Sultan Alparslan",
+          "dep": "Cebeci 50. Yıl",
+          "skor": ""
+        },
+        {
+          "saat": "17.00",
+          "ev": "Atakent Elit A",
+          "dep": "Starlight A",
+          "skor": ""
+        }
+      ]
+    },
+    {
+      "kat": "MİDİ KIZ GELİŞİM LİGİ",
+      "maclar": [
+        {
+          "saat": "14.00",
+          "ev": "Göktürk Doğa A",
+          "dep": "Zeytinburnu Pars",
+          "skor": ""
+        },
+        {
+          "saat": "15.30",
+          "ev": "Beyaz Martı A",
+          "dep": "Eyüp Basket",
+          "skor": ""
+        }
+      ]
+    }
+  ]
 }
