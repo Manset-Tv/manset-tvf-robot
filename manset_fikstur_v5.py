@@ -1,8 +1,4 @@
-"""Manset TV - Altyapi Haftalik Fikstur Robotu
-Her cuma 12.30 (TR) calisir. Kaynak sayfadaki EN USTTEKI (en yeni) HAFTA
-Excel'ini alir, 5 ayri fikstur haberi basar. Maci olmayan ligde haber basmaz.
-Ayni baslik zaten varsa tekrar basmaz.
-"""
+"""Manset TV - Altyapi Haftalik Fikstur Robotu"""
 import os, re, io, html, pathlib, datetime, requests, base64
 from zoneinfo import ZoneInfo
 import openpyxl
@@ -15,6 +11,7 @@ EXCEL_PAGE_URL = os.environ.get("EXCEL_PAGE_URL", "https://istanbul.voleybolilte
 LOCAL_EXCEL = os.environ.get("LOCAL_EXCEL", "")
 DRY_RUN = os.environ.get("DRY_RUN", "") == "1"
 CATEGORY_SLUG = os.environ.get("WP_CATEGORY_SLUG", "altyapi-haberleri")
+PK = bytes([80, 75])
 
 LIGLER = [
     ("Süper Lig Kızlar", 700, [("GKSL","Genç Kızlar Süper Lig"),("YKSL","Yıldız Kızlar Süper Lig"),("KKSL","Küçük Kızlar Süper Lig"),("MDKSL","Midi Kızlar Süper Lig")]),
@@ -32,7 +29,6 @@ def norm(s):
     return re.sub(r"\s+"," ",str(s).strip().upper().replace("İ","I").replace("ı","I").replace("Ğ","G").replace("Ü","U").replace("Ş","S").replace("Ö","O").replace("Ç","C"))
 
 def hakem_mi(s):
-    """M.A.CIFTCI / M.DEMIR gibi tek kelime noktali isim = hakem, salon degil."""
     t = str(s or "").strip()
     return bool(re.fullmatch(r"[A-Za-zÇçĞğİıÖöŞşÜü](\.[A-Za-zÇçĞğİıÖöŞşÜü])+\.?[A-Za-zÇçĞğİıÖöŞşÜü]+", t))
 
@@ -99,7 +95,7 @@ def download_excel():
             resp = page.request.get(url, timeout=60000)
             body = resp.body()
             print("Direkt indirme:", resp.status, len(body))
-            if len(body) > 100 and body[:2] == b"PK": data = body
+            if len(body) > 100 and body[:2] == PK: data = body
         if data is None:
             try:
                 print("Yedek: kartin indirme butonuna tiklaniyor, sira:", (info or {}).get("sira"))
@@ -109,4 +105,101 @@ def download_excel():
                 dl = dl_info.value
                 b = pathlib.Path(dl.path()).read_bytes()
                 print("DOWNLOAD:", dl.suggested_filename, len(b))
-                if len(b)>100 and b[:2]==
+                if len(b) > 100 and b[:2] == PK: data = b
+            except Exception as e:
+                print("Yedek tiklama olmadi:", e)
+        browser.close()
+        if data is None: raise RuntimeError(f"Excel alinamadi. Kart: {info}")
+        return data
+
+def parse_excel(xlsx):
+    wb = openpyxl.load_workbook(io.BytesIO(xlsx), data_only=True)
+    ws = None
+    for name in wb.sheetnames:
+        if "HAFTA" in norm(name): ws = wb[name]; break
+    if ws is None: raise RuntimeError(f"HAFTA sayfasi yok: {wb.sheetnames}")
+    m = re.search(r"(\d{1,2})", ws.title)
+    hafta = int(m.group(1)) if m else None
+    print("Sayfa:", ws.title, "| Hafta:", hafta)
+    maclar = []
+    cur_date, cur_salon, cur_kort = None, "", ""
+    for row in ws.iter_rows(values_only=True):
+        a,b,c,d,e,f = (list(row)+[None]*6)[:6]
+        if b and isinstance(b,str) and parse_turkish_date(b):
+            cur_date = parse_turkish_date(b)
+            cur_kort = kort_bul(f, b)
+            if salon_mu(f): cur_salon = str(f).strip()
+            continue
+        saat = parse_saat(a)
+        if not saat or not b or not c or not cur_date:
+            k = kort_bul(a, b, c, e, f)
+            if k and not saat: cur_kort = k
+            continue
+        kod = re.sub(r"[^A-Z0-9]","",norm(d))
+        kod = TAKMA.get(kod, kod)
+        satir_kort = kort_bul(f, e)
+        if satir_kort: cur_kort = satir_kort
+        if salon_mu(f):
+            cur_salon = str(f).strip()
+        grup = str(e).strip() if e and "KORT" not in norm(e) else ""
+        maclar.append({"kod":kod,"tarih":cur_date,"saat":saat,"ev":str(b).strip(),"dep":str(c).strip(),
+                       "salon":salon_birlestir(cur_salon, cur_kort),"grup":grup})
+    return hafta, maclar
+
+def build_html(lig_adi, hafta, kategoriler, maclar):
+    parcalar = [f"<p>İstanbul altyapı voleybolunda {hafta}. hafta programı belli oldu. {lig_adi} kategorilerinde haftanın maçları şöyle:</p>"]
+    for kod, kat_adi in kategoriler:
+        lst = sorted([x for x in maclar if x["kod"]==kod], key=lambda x:(x["tarih"],x["saat"],x["salon"]))
+        if not lst: continue
+        parcalar.append(f"<h2>{html.escape(kat_adi)} Maçları</h2>")
+        for x in lst:
+            tarih = f"{x['tarih'].day} {AYLAR[x['tarih'].month-1]} {GUNLER[x['tarih'].weekday()]}"
+            grup = f" ({html.escape(x['grup'])} Grubu)" if x["grup"] else ""
+            parcalar.append(f"<p><strong>{tarih} - {x['saat']}</strong><br>{html.escape(x['ev'])} - {html.escape(x['dep'])}{grup}<br>{html.escape(x['salon'])}</p>")
+    parcalar.append("<p><em>Kaynak: İstanbul Voleybol İl Temsilciliği Haftalık Maç Programı</em></p>")
+    return "\n".join(parcalar)
+
+def wp_headers():
+    return {"Authorization":"Basic "+base64.b64encode(f"{WP_USER}:{WP_PASS}".encode()).decode(),"Content-Type":"application/json"}
+
+def kategori_id():
+    try:
+        r = requests.get(f"{WP_URL}/?rest_route=/wp/v2/categories", params={"slug":CATEGORY_SLUG}, headers=wp_headers(), timeout=30)
+        d = r.json()
+        if isinstance(d,list) and d: return d[0]["id"]
+    except Exception as ex: print("Kategori bulunamadi:", ex)
+    return None
+
+def zaten_var(baslik):
+    try:
+        r = requests.get(f"{WP_URL}/?rest_route=/wp/v2/posts", params={"search":baslik,"per_page":20,"status":"publish,future,draft"}, headers=wp_headers(), timeout=30)
+        for p in r.json():
+            t = re.sub(r"<[^>]+>","",p.get("title",{}).get("rendered","")).strip()
+            if t == baslik: return True
+    except Exception as ex: print("Kontrol hatasi:", ex)
+    return False
+
+def main():
+    hafta, maclar = parse_excel(download_excel())
+    print("Toplam satir:", len(maclar))
+    cat = None if DRY_RUN else kategori_id()
+    print("Kategori:", CATEGORY_SLUG, cat)
+    for lig_adi, kapak, kategoriler in LIGLER:
+        kodlar = {k for k,_ in kategoriler}
+        lst = [x for x in maclar if x["kod"] in kodlar]
+        baslik = f"{lig_adi}: Altyapılarda {hafta}. Hafta Fikstürü belli oldu"
+        if not lst:
+            print("MAC YOK, basilmadi:", baslik); continue
+        icerik = build_html(lig_adi, hafta, kategoriler, maclar)
+        print(f"{baslik} | {len(lst)} mac | kapak {kapak}")
+        if DRY_RUN:
+            print(icerik[:600]); continue
+        if zaten_var(baslik):
+            print("ZATEN VAR, atlandi:", baslik); continue
+        payload = {"title":baslik,"content":icerik,"status":"publish","featured_media":kapak}
+        if cat: payload["categories"] = [cat]
+        r = requests.post(f"{WP_URL}/?rest_route=/wp/v2/posts", json=payload, headers=wp_headers(), timeout=30)
+        print("WP cevap:", r.status_code, r.text[:300] if r.status_code not in (200,201) else r.json().get("link"))
+
+if __name__ == "__main__":
+    main()
