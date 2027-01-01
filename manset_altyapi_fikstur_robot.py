@@ -16,8 +16,6 @@ LOCAL_EXCEL = os.environ.get("LOCAL_EXCEL", "")
 DRY_RUN = os.environ.get("DRY_RUN", "") == "1"
 CATEGORY_SLUG = os.environ.get("WP_CATEGORY_SLUG", "altyapi-haberleri")
 
-# (basliktaki lig adi, kapak id, [(kod, kategori adi), ...])
-# Erkeklerde Gelisim Ligi kapagi yok: 1L + 2L tek haberde, Istanbul Ligi kapagi (704)
 LIGLER = [
     ("Süper Lig Kızlar", 700, [("GKSL","Genç Kızlar Süper Lig"),("YKSL","Yıldız Kızlar Süper Lig"),("KKSL","Küçük Kızlar Süper Lig"),("MDKSL","Midi Kızlar Süper Lig")]),
     ("İstanbul Ligi Kızlar", 701, [("GK1L","Genç Kızlar İstanbul Ligi"),("YK1L","Yıldız Kızlar İstanbul Ligi"),("KK1L","Küçük Kızlar İstanbul Ligi"),("MDK1L","Midi Kızlar İstanbul Ligi")]),
@@ -25,7 +23,6 @@ LIGLER = [
     ("Süper Lig Erkekler", 703, [("GESL","Genç Erkekler Süper Lig"),("YESL","Yıldız Erkekler Süper Lig"),("KESL","Küçük Erkekler Süper Lig"),("MDESL","Midi Erkekler Süper Lig")]),
     ("İstanbul Ligi Erkekler", 704, [("GE1L","Genç Erkekler İstanbul Ligi"),("YE1L","Yıldız Erkekler İstanbul Ligi"),("KE1L","Küçük Erkekler İstanbul Ligi"),("MDE1L","Midi Erkekler İstanbul Ligi"),("GE2L","Genç Erkekler Gelişim Ligi"),("YE2L","Yıldız Erkekler Gelişim Ligi"),("KE2L","Küçük Erkekler Gelişim Ligi"),("MDE2L","Midi Erkekler Gelişim Ligi")]),
 ]
-# Excel'de kisa yazim gelirse diye takma adlar
 TAKMA = {"MKSL":"MDKSL","MK1L":"MDK1L","MK2L":"MDK2L","MESL":"MDESL","ME1L":"MDE1L","ME2L":"MDE2L"}
 GUNLER = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"]
 AYLAR = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"]
@@ -33,6 +30,15 @@ AYLAR = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","
 def norm(s):
     if s is None: return ""
     return re.sub(r"\s+"," ",str(s).strip().upper().replace("İ","I").replace("ı","I").replace("Ğ","G").replace("Ü","U").replace("Ş","S").replace("Ö","O").replace("Ç","C"))
+
+def hakem_mi(s):
+    """O.COŞKUN / E.K.MOÇA / M.A.KIRMIZIASLAN gibi tek kelime noktali isim = hakem."""
+    t = str(s or "").strip()
+    return bool(re.fullmatch(r"[A-Za-zÇçĞğİıÖöŞşÜü](\.[A-Za-zÇçĞğİıÖöŞşÜü])+\.?[A-Za-zÇçĞğİıÖöŞşÜü]+", t))
+
+def salon_mu(s):
+    t = str(s or "").strip()
+    return len(t) > 3 and "KORT" not in norm(t) and not hakem_mi(t)
 
 def parse_turkish_date(text):
     m = re.search(r"(\d{1,2})\s+([A-Za-zÇçĞğİıÖöŞşÜü]+)\s+(\d{4})", str(text or ""))
@@ -42,10 +48,9 @@ def parse_turkish_date(text):
     return datetime.date(int(m.group(3)), mp[ay], int(m.group(1))) if ay in mp else None
 
 def parse_saat(a):
-    """18:30, 18.30, 18,30, Excel saati ve Excel ondaligi (0.77) hepsini tanir."""
     if a is None: return ""
     if hasattr(a, "strftime"): return a.strftime("%H:%M")
-    if isinstance(a, (int, float)) and 0 < a < 1:  # Excel saat ondaligi
+    if isinstance(a, (int, float)) and 0 < a < 1:
         dk = round(a * 24 * 60)
         return f"{dk//60:02d}:{dk%60:02d}"
     m = re.search(r"(\d{1,2})[:.,](\d{2})", str(a))
@@ -55,7 +60,6 @@ def parse_saat(a):
     return f"{saat:02d}:{dakika:02d}"
 
 def kort_bul(*hucreler):
-    """Hucrelerde Kort 1 / KORT2 / Kort-3 gibi yazim varsa 'Kort 1' dondurur."""
     for h in hucreler:
         m = re.search(r"KORT\s*[-.]?\s*(\d+)", norm(h))
         if m: return f"Kort {m.group(1)}"
@@ -80,7 +84,7 @@ def download_excel():
             const lists = Array.from(document.querySelectorAll('.dokuman-list, .dokuman-box'));
             const matches = lists.filter(l => /\\b\\d{1,2}\\s*HAFTA\\b/i.test(l.textContent||''));
             if (!matches.length) return null;
-            const lst = matches[0];  // en ustteki = en yeni hafta
+            const lst = matches[0];
             const m = (lst.textContent||'').match(/\\b\\d{1,2}\\s*HAFTA\\b/i);
             const gv = (sel) => { const el = lst.querySelector(sel); return el ? el.value : ''; };
             return { hafta: m ? m[0] : '', dosyaadi: gv('input[id*="hfDosyaadi"]'), dosyayolu: gv('input[id*="hfDosyayolu"]') };
@@ -115,20 +119,19 @@ def parse_excel(xlsx):
         if b and isinstance(b,str) and parse_turkish_date(b):
             cur_date = parse_turkish_date(b)
             cur_kort = kort_bul(f, b)
-            if f and len(str(f).strip())>3: cur_salon = str(f).strip()
+            if salon_mu(f): cur_salon = str(f).strip()
             continue
         saat = parse_saat(a)
         if not saat or not b or not c or not cur_date:
-            # Mac satiri degil ama Kort basligi olabilir (orn. tek basina "Kort 2")
             k = kort_bul(a, b, c, e, f)
             if k and not saat: cur_kort = k
             continue
         kod = re.sub(r"[^A-Z0-9]","",norm(d))
         kod = TAKMA.get(kod, kod)
-        # Mac satirinda salon/kort bilgisi varsa guncelle
         satir_kort = kort_bul(f, e)
         if satir_kort: cur_kort = satir_kort
-        if f and len(str(f).strip())>3 and "KORT" not in norm(f):
+        # F sutununda hakem varsa salon degistirme, basliktaki salonu tasi
+        if salon_mu(f):
             cur_salon = str(f).strip()
         grup = str(e).strip() if e and "KORT" not in norm(e) else ""
         maclar.append({"kod":kod,"tarih":cur_date,"saat":saat,"ev":str(b).strip(),"dep":str(c).strip(),
