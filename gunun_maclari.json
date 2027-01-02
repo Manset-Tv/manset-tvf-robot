@@ -36,7 +36,7 @@
           "saat": "11.30",
           "ev": "Konak",
           "dep": "Roberteam",
-          "skor": ""
+          "skor": "0-3"
         }
       ]
     },
@@ -196,9 +196,9 @@
         },
         {
           "saat": "13.00",
-          "ev": "Bakırköy Voleybol",
+          "ev": "(H) - Bakırköy Voleybol",
           "dep": "Kovan",
-          "skor": ""
+          "skor": "0-3"
         },
         {
           "saat": "13.00",
